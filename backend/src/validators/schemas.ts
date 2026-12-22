@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { isValidEmailSyntax } from '../utils/emailValidator';
 import { isValidMauritaniaPhone, formatMauritaniaPhone } from '../utils/phoneValidator';
 
+/* -------------------------------------------------------------------------- */
+/*  Helpers optionnels (transforment "" en undefined)                         */
+/* -------------------------------------------------------------------------- */
+
 const optionalEmail = z
   .union([z.string(), z.null(), z.undefined()])
   .transform((v) => {
@@ -21,10 +25,25 @@ const optionalPhone = z
   .refine((v) => v === undefined || isValidMauritaniaPhone(v), { message: 'INVALID_PHONE_NUMBER' })
   .transform((v) => (v ? formatMauritaniaPhone(v) : undefined));
 
-export const loginSchema = z.object({
-  identifier: z.string().trim().min(1, 'IDENTIFIER_REQUIRED'),
-  password: z.string().min(6),
-});
+/* -------------------------------------------------------------------------- */
+/*  Auth                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export const loginSchema = z
+  .object({
+    identifier: z.string().trim().optional(),
+    email: z.string().trim().optional(),
+    password: z.string().min(6),
+  })
+  .transform((data) => ({
+    identifier: (data.identifier ?? data.email ?? '').trim(),
+    password: data.password,
+  }))
+  .refine((data) => data.identifier.length > 0, { message: 'IDENTIFIER_REQUIRED' });
+
+/* -------------------------------------------------------------------------- */
+/*  Patients                                                                  */
+/* -------------------------------------------------------------------------- */
 
 export const patientSchema = z.object({
   id: z.string().uuid().optional(),
@@ -48,6 +67,10 @@ export const patientSchema = z.object({
   notes: z.string().nullable().optional(),
 });
 
+/* -------------------------------------------------------------------------- */
+/*  Consultations                                                             */
+/* -------------------------------------------------------------------------- */
+
 export const consultationSchema = z.object({
   id: z.string().uuid().optional(),
   patient_id: z.string().uuid(),
@@ -57,6 +80,10 @@ export const consultationSchema = z.object({
   diagnosis: z.string().nullable().optional(),
   status: z.enum(['open', 'closed']).optional(),
 });
+
+/* -------------------------------------------------------------------------- */
+/*  Ordonnances                                                               */
+/* -------------------------------------------------------------------------- */
 
 export const prescriptionSchema = z.object({
   id: z.string().uuid().optional(),
@@ -78,6 +105,10 @@ export const prescriptionSchema = z.object({
     )
     .min(1),
 });
+
+/* -------------------------------------------------------------------------- */
+/*  Pharmacie                                                                 */
+/* -------------------------------------------------------------------------- */
 
 export const stockInSchema = z.object({
   idempotency_key: z.string().min(8),
@@ -102,6 +133,10 @@ export const stockOutSchema = z.object({
   reason: z.string().nullable().optional(),
 });
 
+/* -------------------------------------------------------------------------- */
+/*  Sync                                                                      */
+/* -------------------------------------------------------------------------- */
+
 export const syncBatchSchema = z.object({
   device_id: z.string().min(1),
   operations: z.array(
@@ -115,6 +150,10 @@ export const syncBatchSchema = z.object({
   ),
 });
 
+/* -------------------------------------------------------------------------- */
+/*  Admin                                                                     */
+/* -------------------------------------------------------------------------- */
+
 export const createUserSchema = z
   .object({
     email: optionalEmail,
@@ -127,6 +166,10 @@ export const createUserSchema = z
   .refine((data) => Boolean(data.email) || Boolean(data.phone), {
     message: 'EMAIL_OR_PHONE_REQUIRED',
   });
+
+/* -------------------------------------------------------------------------- */
+/*  Reports                                                                   */
+/* -------------------------------------------------------------------------- */
 
 export const reportQuerySchema = z.object({
   start: z.string().optional(),

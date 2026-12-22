@@ -29,7 +29,9 @@ export async function logout(): Promise<void> {
   try {
     const refresh = localStorage.getItem('nabd_refresh');
     if (refresh) await api.post('/auth/logout', { refresh_token: refresh });
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   localStorage.removeItem('nabd_access');
   localStorage.removeItem('nabd_refresh');
   localStorage.removeItem('nabd_user');
@@ -38,7 +40,11 @@ export async function logout(): Promise<void> {
 export function currentUser(): User | null {
   const raw = localStorage.getItem('nabd_user');
   if (!raw) return null;
-  try { return JSON.parse(raw) as User; } catch { return null; }
+  try {
+    return JSON.parse(raw) as User;
+  } catch {
+    return null;
+  }
 }
 
 export function hasPermission(perm: string): boolean {

@@ -18,20 +18,23 @@ async function loadPermissions(roleId: string): Promise<string[]> {
 }
 
 /**
- * Login OPEN pour tests : accepte email (existant dans la base) OU téléphone mauritanien.
- * Pas de vérification DNS MX ici — seul le compte en base doit exister + mot de passe correct.
+ * Login OPEN (pour tests) :
+ *  - identifier = email OU téléphone
+ *  - pas de vérification DNS MX
+ *  - email : recherche dans users.email ; téléphone : recherche dans users.phone
  */
 export async function login(req: Request, res: Response) {
   try {
-    const { identifier, password } = loginSchema.parse(req.body);
-    const id = String(identifier).trim();
+    const parsed = loginSchema.parse(req.body);
+    const identifier = parsed.identifier;
+    const password = parsed.password;
 
     let user = null;
 
-    if (isValidEmailSyntax(id)) {
-      user = await col('users').findOne({ email: id.toLowerCase(), is_active: true });
-    } else if (isValidMauritaniaPhone(id)) {
-      const phone = formatMauritaniaPhone(id);
+    if (isValidEmailSyntax(identifier)) {
+      user = await col('users').findOne({ email: identifier.toLowerCase(), is_active: true });
+    } else if (isValidMauritaniaPhone(identifier)) {
+      const phone = formatMauritaniaPhone(identifier);
       user = await col('users').findOne({ phone, is_active: true });
     } else {
       return res.status(400).json({ error: 'INVALID_IDENTIFIER' });
