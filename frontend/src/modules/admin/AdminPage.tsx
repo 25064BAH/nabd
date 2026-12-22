@@ -109,8 +109,7 @@ export function AdminPage(): ReactElement {
         const msgs = details.map((d: any) => `${d.path?.join('.')}: ${d.message}`).join(' | ');
         setFormError(`Validation : ${msgs}`);
       } else if (code === 'INVALID_EMAIL_SYNTAX') setFormError('Format email invalide.');
-      else if (code === 'INVALID_PHONE_NUMBER')
-        setFormError('Téléphone invalide : 8 chiffres commençant par 2, 3 ou 4.');
+      else if (code === 'INVALID_PHONE_NUMBER') setFormError('Numéro de téléphone invalide.');
       else if (code === 'EMAIL_ALREADY_EXISTS') setFormError('Cet email existe déjà.');
       else if (code === 'PHONE_ALREADY_EXISTS') setFormError('Ce téléphone existe déjà.');
       else if (code === 'EMAIL_OR_PHONE_REQUIRED') setFormError('Email ou téléphone obligatoire.');
@@ -210,8 +209,7 @@ export function AdminPage(): ReactElement {
         </div>
         <p className="text-xs text-slate-500">
           Colonnes : <code>email</code> OU <code>phone</code> (au moins un), <code>full_name</code>,{' '}
-          <code>role</code>. Optionnelles : <code>department_id</code>.<br />
-          Téléphone mauritanien : 8 chiffres commençant par 2, 3 ou 4 (ex. 44123456, +22244123456).
+          <code>role</code>. Optionnelles : <code>department_id</code>.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <input type="file" name="file" accept=".xlsx,.xls,.ods,.csv" required className="text-sm" />
@@ -238,7 +236,7 @@ export function AdminPage(): ReactElement {
               <div className="bg-slate-50 dark:bg-slate-800 rounded p-2 text-xs space-y-2 max-h-64 overflow-y-auto">
                 {importResult.created.map((c, i) => (
                   <div key={i} className="border-b border-slate-200 dark:border-slate-700 pb-2">
-                    <div className="font-medium">
+                    <div className="font-medium break-all">
                       {c.email ? `📧 ${c.email}` : `📱 ${c.phone}`} · rôle : {c.role}
                     </div>
                     {c.activation_link && (
@@ -246,7 +244,7 @@ export function AdminPage(): ReactElement {
                         {c.activation_sent
                           ? '✅ Lien envoyé par email'
                           : '⚠️ Email non envoyé — lien à transmettre :'}{' '}
-                        <span className="font-mono">{c.activation_link}</span>
+                        <span className="font-mono text-[11px]">{c.activation_link}</span>
                       </div>
                     )}
                   </div>
@@ -255,14 +253,14 @@ export function AdminPage(): ReactElement {
             )}
 
             {importResult.skipped.length > 0 && (
-              <div className="text-amber-600">
+              <div className="text-amber-600 break-all">
                 {importResult.skipped.length} ignoré(s) :{' '}
                 {importResult.skipped.map((s) => `${s.email} (${s.reason})`).join(', ')}
               </div>
             )}
 
             {importResult.errors.length > 0 && (
-              <div className="text-nabd-red">
+              <div className="text-nabd-red break-all">
                 {importResult.errors.length} erreur(s) :{' '}
                 {importResult.errors.map((er) => `${er.email} (${er.error})`).join(', ')}
               </div>
@@ -272,12 +270,12 @@ export function AdminPage(): ReactElement {
       </form>
 
       {/* Tableau des utilisateurs */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
             <tr>
               <th className="text-start p-3">{t('admin.full_name')}</th>
-              <th className="text-start p-3">Email / Téléphone</th>
+              <th className="text-start p-3 min-w-[240px]">Email / Téléphone</th>
               <th className="text-start p-3">{t('admin.role')}</th>
               <th className="text-start p-3">Statut</th>
               <th className="text-start p-3">{t('common.actions')}</th>
@@ -294,9 +292,9 @@ export function AdminPage(): ReactElement {
             {users.map((u) => (
               <tr key={u._id} className="border-t border-slate-100 dark:border-slate-800">
                 <td className="p-3 font-medium">{u.full_name}</td>
-                <td className="p-3">
-                  {u.email && <div>📧 {u.email}</div>}
-                  {u.phone && <div className="text-xs text-slate-500">📱 {u.phone}</div>}
+                <td className="p-3 min-w-[240px] max-w-[340px]">
+                  {u.email && <div className="break-all">📧 {u.email}</div>}
+                  {u.phone && <div className="text-xs text-slate-500 break-all">📱 {u.phone}</div>}
                   {!u.email && !u.phone && <div className="text-slate-400">—</div>}
                 </td>
                 <td className="p-3">
@@ -312,7 +310,7 @@ export function AdminPage(): ReactElement {
                   )}
                 </td>
                 <td className="p-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 whitespace-nowrap">
                     <button
                       onClick={() => void resendActivation(u)}
                       title="Renvoyer le lien d'activation"
@@ -379,15 +377,17 @@ export function AdminPage(): ReactElement {
               <div className="space-y-3">
                 <div className="text-sm text-nabd-green">✅ Utilisateur créé.</div>
                 {formSuccess.activation_link && (
-                  <div className="text-xs bg-slate-50 dark:bg-slate-800 p-2 rounded">
+                  <div className="text-xs bg-slate-50 dark:bg-slate-800 p-2 rounded break-all">
                     {formSuccess.activation_sent
                       ? 'Lien envoyé par email.'
                       : 'Lien à transmettre à l’utilisateur :'}
-                    <div className="font-mono break-all mt-1">{formSuccess.activation_link}</div>
+                    <div className="font-mono break-all mt-1 text-[11px]">
+                      {formSuccess.activation_link}
+                    </div>
                   </div>
                 )}
                 {formSuccess.temporary_password && (
-                  <div className="text-xs bg-slate-50 dark:bg-slate-800 p-2 rounded">
+                  <div className="text-xs bg-slate-50 dark:bg-slate-800 p-2 rounded break-all">
                     Mot de passe temporaire :{' '}
                     <span className="font-mono font-bold">{formSuccess.temporary_password}</span>
                   </div>
@@ -418,12 +418,11 @@ export function AdminPage(): ReactElement {
                 />
                 <input
                   name="phone"
-                  placeholder="Téléphone mauritanien (ex. 44123456 ou +22244123456)"
+                  placeholder="Téléphone (ex. 44123456 ou +22244123456)"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                 />
                 <p className="text-xs text-slate-500">
-                  Au moins un des deux (email ou téléphone) est obligatoire. Téléphone : 8 chiffres
-                  commençant par 2, 3 ou 4.
+                  Au moins un des deux (email ou téléphone) est obligatoire.
                 </p>
                 <input
                   name="password"

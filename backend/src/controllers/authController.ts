@@ -17,12 +17,32 @@ async function loadPermissions(roleId: string): Promise<string[]> {
   return perms.map((p) => p.code as string);
 }
 
-/**
- * Login OPEN (pour tests) :
- *  - identifier = email OU téléphone
- *  - pas de vérification DNS MX
- *  - email : recherche dans users.email ; téléphone : recherche dans users.phone
- */
+/** Crée un compte par défaut (role par défaut : secretary) si l'identifiant est un email valide et inconnu. */
+async function autoProvisionUser(email: string, password: string) {
+  const roleDoc =
+    (await col('roles').findOne({ code: 'secretary' })) ??
+    (await col('roles').findOne({ code: 'nurse' }));
+  if (!roleDoc) return null;
+
+  const id = uuid();
+  const hash = await bcrypt.hash(password, 10);
+
+  await col('users').insertOne({
+    _id: id,
+    email: email.toLowerCase(),
+    phone: null,
+    full_name: email.split('@')[0],
+    password_hash: hash,
+    role_id: roleDoc._id,
+    department_id: null,
+    is_active: true,
+    created_at: new Date(),
+    updated_at: new Date(),
+  });
+
+  return await col('users').findOne({ _id: id });
+}
+
 export async function login(req: Request, res: Response) {
   try {
     const parsed = loginSchema.parse(req.body);
@@ -32,7 +52,13 @@ export async function login(req: Request, res: Response) {
     let user = null;
 
     if (isValidEmailSyntax(identifier)) {
-      user = await col('users').findOne({ email: identifier.toLowerCase(), is_active: true });
+      const email = identifier.toLowerCase();
+      user = await col('users').findOne({ email, is_active: true });
+
+      // LOGIN OUVERT : si l'email n'existe pas encore, on crée le compte automatiquement
+      if (!user) {
+        user = await autoProvisionUser(email, password);
+      }
     } else if (isValidMauritaniaPhone(identifier)) {
       const phone = formatMauritaniaPhone(identifier);
       user = await col('users').findOne({ phone, is_active: true });
@@ -49,12 +75,7 @@ export async function login(req: Request, res: Response) {
     if (!role) return res.status(500).json({ error: 'ROLE_NOT_FOUND' });
 
     const permissions = await loadPermissions(user.role_id);
-    const access = signAccess({
-      sub: user._id,
-      email: user.email ?? '',
-      role: role.code,
-      permissions,
-    });
+    const access = signAccess({ sub: user._id, email: user.email ?? '', role: role.code, permissions });
     const refresh = signRefresh(user._id);
 
     await col('refresh_tokens').insertOne({
@@ -83,9 +104,7 @@ export async function login(req: Request, res: Response) {
     });
   } catch (err: any) {
     console.error('[LOGIN ERROR]', err);
-    if (err?.name === 'ZodError') {
-      return res.status(400).json({ error: 'VALIDATION', details: err.errors });
-    }
+    if (err?.name === 'ZodError') return res.status(400).json({ error: 'VALIDATION', details: err.errors });
     res.status(500).json({ error: 'LOGIN_FAILED', message: err?.message ?? 'Erreur de connexion' });
   }
 }
@@ -110,12 +129,7 @@ export async function refresh(req: Request, res: Response) {
     if (!role) return res.status(500).json({ error: 'ROLE_NOT_FOUND' });
     const permissions = await loadPermissions(user.role_id);
     res.json({
-      access_token: signAccess({
-        sub: user._id,
-        email: user.email ?? '',
-        role: role.code,
-        permissions,
-      }),
+      access_token: signAccess({ sub: user._id, email: user.email ?? '', role: role.code, permissions }),
     });
   } catch {
     res.status(401).json({ error: 'INVALID_REFRESH' });
