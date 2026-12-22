@@ -1,8 +1,13 @@
 import type { ReactElement } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+
 import { HomePage } from '../modules/auth/HomePage';
 import { LoginPage } from '../modules/auth/LoginPage';
+import { ForgotPasswordPage } from '../modules/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '../modules/auth/ResetPasswordPage';
+
 import { Layout } from '../components/Layout';
+
 import { DashboardPage } from '../modules/dashboard/DashboardPage';
 import { PatientsPage } from '../modules/patients/PatientsPage';
 import { PatientDetailPage } from '../modules/patients/PatientDetailPage';
@@ -14,6 +19,7 @@ import { ReportsPage } from '../modules/reports/ReportsPage';
 import { NotificationsPage } from '../modules/notifications/NotificationsPage';
 import { AdminPage } from '../modules/admin/AdminPage';
 import { DepartmentsPage } from '../modules/departments/DepartmentsPage';
+
 import { currentUser, hasPermission } from '../services/auth';
 
 function Protected({
@@ -33,9 +39,13 @@ export function App(): ReactElement {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Routes publiques */}
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
+        {/* Routes protégées — toutes enveloppées par <Layout> (header + NavFab) */}
         <Route
           element={
             <Protected>
@@ -44,6 +54,7 @@ export function App(): ReactElement {
           }
         >
           <Route path="/dashboard" element={<DashboardPage />} />
+
           <Route
             path="/patients"
             element={
@@ -60,6 +71,7 @@ export function App(): ReactElement {
               </Protected>
             }
           />
+
           <Route
             path="/consultations"
             element={
@@ -68,6 +80,7 @@ export function App(): ReactElement {
               </Protected>
             }
           />
+
           <Route
             path="/prescriptions"
             element={
@@ -76,6 +89,7 @@ export function App(): ReactElement {
               </Protected>
             }
           />
+
           <Route
             path="/pharmacy"
             element={
@@ -84,6 +98,7 @@ export function App(): ReactElement {
               </Protected>
             }
           />
+
           <Route
             path="/inventory"
             element={
@@ -92,6 +107,7 @@ export function App(): ReactElement {
               </Protected>
             }
           />
+
           <Route
             path="/reports"
             element={
@@ -100,7 +116,9 @@ export function App(): ReactElement {
               </Protected>
             }
           />
+
           <Route path="/notifications" element={<NotificationsPage />} />
+
           <Route
             path="/admin"
             element={
@@ -109,6 +127,7 @@ export function App(): ReactElement {
               </Protected>
             }
           />
+
           <Route
             path="/departments"
             element={
@@ -117,6 +136,7 @@ export function App(): ReactElement {
               </Protected>
             }
           />
+
           <Route
             path="/staff"
             element={
@@ -127,6 +147,7 @@ export function App(): ReactElement {
           />
         </Route>
 
+        {/* Route inconnue → accueil */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
