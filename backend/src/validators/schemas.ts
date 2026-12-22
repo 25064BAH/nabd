@@ -1,14 +1,28 @@
 import { z } from 'zod';
 import { isValidEmailSyntax } from '../utils/emailValidator';
+import { isValidMauritaniaPhone, formatMauritaniaPhone } from '../utils/phoneValidator';
 
-const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .refine((v) => isValidEmailSyntax(v), { message: 'INVALID_EMAIL_SYNTAX' });
+const optionalEmail = z
+  .union([z.string(), z.null(), z.undefined()])
+  .transform((v) => {
+    if (v === null || v === undefined) return undefined;
+    const s = String(v).trim().toLowerCase();
+    return s === '' ? undefined : s;
+  })
+  .refine((v) => v === undefined || isValidEmailSyntax(v), { message: 'INVALID_EMAIL_SYNTAX' });
+
+const optionalPhone = z
+  .union([z.string(), z.null(), z.undefined()])
+  .transform((v) => {
+    if (v === null || v === undefined) return undefined;
+    const s = String(v).trim();
+    return s === '' ? undefined : s;
+  })
+  .refine((v) => v === undefined || isValidMauritaniaPhone(v), { message: 'INVALID_PHONE_NUMBER' })
+  .transform((v) => (v ? formatMauritaniaPhone(v) : undefined));
 
 export const loginSchema = z.object({
-  email: emailSchema,
+  identifier: z.string().trim().min(1, 'IDENTIFIER_REQUIRED'),
   password: z.string().min(6),
 });
 
@@ -101,14 +115,18 @@ export const syncBatchSchema = z.object({
   ),
 });
 
-export const createUserSchema = z.object({
-  email: emailSchema,
-  full_name: z.string().trim().min(2),
-  password: z.string().min(8, 'PASSWORD_TOO_SHORT'),
-  role: z.enum(['admin', 'secretary', 'nurse', 'doctor', 'pharmacist', 'storekeeper']),
-  department_id: z.string().uuid().nullable().optional(),
-  phone: z.string().nullable().optional(),
-});
+export const createUserSchema = z
+  .object({
+    email: optionalEmail,
+    phone: optionalPhone,
+    full_name: z.string().trim().min(2),
+    role: z.enum(['admin', 'secretary', 'nurse', 'doctor', 'pharmacist', 'storekeeper']),
+    department_id: z.string().nullable().optional(),
+    password: z.string().min(8).optional(),
+  })
+  .refine((data) => Boolean(data.email) || Boolean(data.phone), {
+    message: 'EMAIL_OR_PHONE_REQUIRED',
+  });
 
 export const reportQuerySchema = z.object({
   start: z.string().optional(),

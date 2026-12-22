@@ -33,64 +33,71 @@ export async function listUsers(_req: Request, res: Response) {
 }
 
 export async function createUser(req: Request, res: Response) {
-  const parsed = createUserSchema.parse(req.body);
+  try {
+    const parsed = createUserSchema.parse(req.body);
 
-  const email = parsed.email ?? null;
-  const phone = parsed.phone ?? null;
+    const email = parsed.email ?? null;
+    const phone = parsed.phone ?? null;
 
-  if (email) {
-    const existing = await col('users').findOne({ email });
-    if (existing) return res.status(409).json({ error: 'EMAIL_ALREADY_EXISTS' });
+    if (email) {
+      const existing = await col('users').findOne({ email });
+      if (existing) return res.status(409).json({ error: 'EMAIL_ALREADY_EXISTS' });
+    }
+    if (phone) {
+      const existingPhone = await col('users').findOne({ phone });
+      if (existingPhone) return res.status(409).json({ error: 'PHONE_ALREADY_EXISTS' });
+    }
+
+    const roleDoc = await col('roles').findOne({ code: parsed.role });
+    if (!roleDoc) return res.status(400).json({ error: 'UNKNOWN_ROLE' });
+
+    const id = uuid();
+    const rawPassword =
+      parsed.password && parsed.password.length >= 8
+        ? parsed.password
+        : crypto.randomBytes(8).toString('hex');
+
+    const hash = await bcrypt.hash(rawPassword, 10);
+
+    await col('users').insertOne({
+      _id: id,
+      email,
+      phone,
+      full_name: parsed.full_name,
+      password_hash: hash,
+      role_id: roleDoc._id,
+      department_id: parsed.department_id ?? null,
+      is_active: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
+
+    const { link, sent } = await generateActivationLink(
+      { _id: id, email, phone, full_name: parsed.full_name },
+      24
+    );
+
+    await audit({
+      userId: req.user!.id,
+      action: 'USER_CREATE',
+      entity: 'users',
+      entityId: id,
+      newValue: { email, phone, role: parsed.role },
+    });
+
+    res.status(201).json({
+      id,
+      activation_link: link,
+      activation_sent: sent,
+      temporary_password: parsed.password ? undefined : rawPassword,
+    });
+  } catch (err: any) {
+    console.error('[CREATE USER ERROR]', err);
+    if (err?.name === 'ZodError') {
+      return res.status(400).json({ error: 'VALIDATION', details: err.errors });
+    }
+    res.status(500).json({ error: 'CREATE_USER_FAILED', message: err?.message ?? 'Erreur' });
   }
-  if (phone) {
-    const existingPhone = await col('users').findOne({ phone });
-    if (existingPhone) return res.status(409).json({ error: 'PHONE_ALREADY_EXISTS' });
-  }
-
-  const roleDoc = await col('roles').findOne({ code: parsed.role });
-  if (!roleDoc) return res.status(400).json({ error: 'UNKNOWN_ROLE' });
-
-  const id = uuid();
-  const rawPassword =
-    parsed.password && parsed.password.length >= 8
-      ? parsed.password
-      : crypto.randomBytes(8).toString('hex');
-
-  const hash = await bcrypt.hash(rawPassword, 10);
-
-  await col('users').insertOne({
-    _id: id,
-    email,
-    phone,
-    full_name: parsed.full_name,
-    password_hash: hash,
-    role_id: roleDoc._id,
-    department_id: parsed.department_id ?? null,
-    is_active: true,
-    created_at: new Date(),
-    updated_at: new Date(),
-  });
-
-  const { link, sent } = await generateActivationLink(
-    { _id: id, email, phone, full_name: parsed.full_name },
-    24
-  );
-
-  await audit({
-    userId: req.user!.id,
-    action: 'USER_CREATE',
-    entity: 'users',
-    entityId: id,
-    newValue: { email, phone, role: parsed.role },
-  });
-
-  res.status(201).json({
-    id,
-    activation_link: link,
-    activation_sent: sent,
-    // Mot de passe temporaire si aucun mot de passe fourni
-    temporary_password: parsed.password ? undefined : rawPassword,
-  });
 }
 
 export async function importUsers(req: Request, res: Response) {

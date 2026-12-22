@@ -104,13 +104,18 @@ export function AdminPage(): ReactElement {
       await load();
     } catch (err: any) {
       const code = err?.response?.data?.error;
-      if (code === 'INVALID_EMAIL_SYNTAX') setFormError('Format email invalide.');
-      else if (code === 'INVALID_PHONE_NUMBER') setFormError('Téléphone invalide : 8 chiffres commençant par 2, 3 ou 4.');
+      const details = err?.response?.data?.details;
+      if (code === 'VALIDATION' && Array.isArray(details)) {
+        const msgs = details.map((d: any) => `${d.path?.join('.')}: ${d.message}`).join(' | ');
+        setFormError(`Validation : ${msgs}`);
+      } else if (code === 'INVALID_EMAIL_SYNTAX') setFormError('Format email invalide.');
+      else if (code === 'INVALID_PHONE_NUMBER')
+        setFormError('Téléphone invalide : 8 chiffres commençant par 2, 3 ou 4.');
       else if (code === 'EMAIL_ALREADY_EXISTS') setFormError('Cet email existe déjà.');
       else if (code === 'PHONE_ALREADY_EXISTS') setFormError('Ce téléphone existe déjà.');
       else if (code === 'EMAIL_OR_PHONE_REQUIRED') setFormError('Email ou téléphone obligatoire.');
       else if (code === 'UNKNOWN_ROLE') setFormError('Rôle inconnu.');
-      else setFormError(err?.response?.data?.message ?? err?.response?.data?.error ?? t('common.error'));
+      else setFormError(err?.response?.data?.message ?? code ?? t('common.error'));
     }
   };
 
@@ -124,7 +129,8 @@ export function AdminPage(): ReactElement {
     } catch (err: any) {
       const code = err?.response?.data?.error;
       if (code === 'CANNOT_DELETE_SELF') setFormError('Vous ne pouvez pas supprimer votre propre compte.');
-      else if (code === 'CANNOT_DELETE_LAST_ADMIN') setFormError('Impossible de supprimer le dernier administrateur.');
+      else if (code === 'CANNOT_DELETE_LAST_ADMIN')
+        setFormError('Impossible de supprimer le dernier administrateur.');
       else setFormError(err?.response?.data?.message ?? 'Suppression impossible');
     }
   };

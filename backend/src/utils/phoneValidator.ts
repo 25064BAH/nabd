@@ -1,27 +1,34 @@
 /**
- * Téléphone mauritanien : 8 chiffres, commence par 2, 3 ou 4.
- * Formats acceptés :
- *  - 44123456
- *  - +22244123456
- *  - 0022244123456
- *  - avec espaces / tirets / parenthèses
+ * Validation téléphone souple : accepte tout numéro plausible.
+ * - 6 à 15 chiffres
+ * - peut commencer par +, 00, ou chiffres
+ * - espaces, tirets, parenthèses, points autorisés
  */
-const MAURITANIA_REGEX = /^(?:\+?222|00222)?([234]\d{7})$/;
+const PHONE_REGEX = /^\+?[0-9\s\-().]{6,20}$/;
 
 export function normalizePhone(input: string): string {
   return (input || '').replace(/[\s\-().]/g, '');
 }
 
 export function isValidMauritaniaPhone(input: string): boolean {
-  const cleaned = normalizePhone(input);
-  if (!cleaned) return false;
-  return MAURITANIA_REGEX.test(cleaned);
+  const raw = (input || '').trim();
+  if (!raw) return false;
+  if (!PHONE_REGEX.test(raw)) return false;
+
+  const digits = raw.replace(/\D/g, '');
+  // 6 à 15 chiffres, commence par un chiffre (pas de 0 seul)
+  if (digits.length < 6 || digits.length > 15) return false;
+  return true;
 }
 
-/** Retourne le format international +222XXXXXXXX */
+/** Retourne une forme canonique : chiffres + éventuel + initial. */
 export function formatMauritaniaPhone(input: string): string {
-  const cleaned = normalizePhone(input);
-  const m = cleaned.match(MAURITANIA_REGEX);
-  if (!m) return input;
-  return `+222${m[1]}`;
+  const raw = (input || '').trim();
+  if (!raw) return raw;
+  if (raw.startsWith('+')) {
+    const digits = raw.slice(1).replace(/\D/g, '');
+    return `+${digits}`;
+  }
+  const digits = raw.replace(/\D/g, '');
+  return digits;
 }
