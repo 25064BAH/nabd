@@ -1,0 +1,16 @@
+{
+  "name": "NABD – Healthcare & Pharmacy OS",
+  "short_name": "NABD",
+  "description": "OFFLINE-FIRST HEALTH SYSTEM – Gestion hospitalière et pharmaceutique",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0FA968",
+  "orientation": "any",
+  "lang": "fr",
+  "dir": "auto",
+  "icons": [
+    { "src": "/logo/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/logo/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

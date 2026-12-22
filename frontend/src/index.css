@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --nabd-green: #0FA968;
+  --nabd-red: #E5254B;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: Inter, Tahoma, system-ui, sans-serif;
+}
+
+.font-arabic {
+  font-family: Tahoma, 'Segoe UI', sans-serif;
+}
+
+[dir='rtl'] .dir-rtl {
+  direction: rtl;
+}
+
+input,
+select,
+textarea {
+  color-scheme: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+@keyframes waveMove {
+  0% { transform: translateX(0) scaleY(-1); }
+  100% { transform: translateX(-50%) scaleY(-1); }
+}
+
+@keyframes waveMoveReverse {
+  0% { transform: translateX(-50%) scaleY(-1); }
+  100% { transform: translateX(0) scaleY(-1); }
+}
+
+/* Pour les vagues du bas (non inversées), on garde translateX */
+@keyframes waveBottomMove {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
