@@ -8,6 +8,7 @@ import { errorHandler } from './middleware/error';
 import { connectMongo } from './config/db';
 
 const app = express();
+
 app.use(helmet());
 app.use(cors({ origin: env.corsOrigin, credentials: true }));
 app.use(express.json({ limit: '5mb' }));
@@ -34,5 +35,9 @@ app.use(async (_req, res, next) => {
 app.get('/health', (_req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 app.use('/api', routes);
 app.use(errorHandler);
+
+export function createApp() {
+  return app;
+}
 
 export default app;
