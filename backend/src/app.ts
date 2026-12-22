@@ -8,6 +8,7 @@ import { errorHandler } from './middleware/error';
 import { connectMongo } from './config/db';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(cors({ origin: env.corsOrigin, credentials: true }));
