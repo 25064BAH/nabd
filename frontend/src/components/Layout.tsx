@@ -83,17 +83,60 @@ export function Layout(): ReactElement {
 
   const visibleItems = ITEMS.filter((i) => hasPermission(i.perm));
 
+  // Mêmes liens pour le menu latéral (ordinateur) et le bouton flottant (téléphone)
+  const links = (
+    <nav className="space-y-1">
+      {visibleItems.map(({ to, key, icon: Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          onClick={() => setFabOpen(false)}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition ${
+              isActive
+                ? 'bg-nabd-green text-white shadow-sm'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`
+          }
+        >
+          <Icon size={18} />
+          <span>{t(`nav.${key}`)}</span>
+        </NavLink>
+      ))}
+
+      <button
+        onClick={() => void doLogout()}
+        className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-nabd-red hover:bg-nabd-red/10 w-full"
+      >
+        <LogOut size={18} /> {t('app.logout')}
+      </button>
+    </nav>
+  );
+
   return (
     <div
-      className={`min-h-screen flex flex-col relative ${isRtl ? 'dir-rtl' : ''} bg-nabd-bg/80 dark:bg-nabd-ink/95`}
+      className={`min-h-screen flex flex-col relative lg:ps-64 ${isRtl ? 'dir-rtl' : ''} bg-nabd-bg/80 dark:bg-nabd-ink/95`}
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <WaveBackground />
 
+      {/* MENU LATÉRAL : ordinateur uniquement */}
+      <aside className="hidden lg:flex flex-col fixed inset-y-0 start-0 w-64 z-50 bg-white dark:bg-slate-900 border-e border-slate-200 dark:border-slate-800 print:hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+          <Logo size={36} withText />
+        </div>
+        <div className="flex-1 overflow-y-auto p-3">{links}</div>
+        <div className="px-4 py-3 text-xs text-slate-500 border-t border-slate-200 dark:border-slate-800">
+          {user?.full_name} · {user?.role}
+        </div>
+      </aside>
+
       {/* HEADER */}
       <header className="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center justify-between px-4 py-3">
-          <Logo size={36} withText />
+          <div className="lg:hidden">
+            <Logo size={36} withText />
+          </div>
 
           <div className="flex items-center gap-2 text-sm">
             {sync.online ? (
@@ -133,14 +176,14 @@ export function Layout(): ReactElement {
       </header>
 
       {/* CONTENU */}
-      <main className="flex-1 p-4 md:p-6 overflow-x-hidden relative z-10 pb-28">
+      <main className="flex-1 p-4 md:p-6 overflow-x-hidden relative z-10 pb-28 lg:pb-6">
         <Outlet />
       </main>
 
-      {/* FAB NAVIGATION (en bas à droite) */}
+      {/* FAB NAVIGATION : téléphone et tablette uniquement */}
       <div
         ref={fabRef}
-        className={`fixed bottom-6 z-[60] ${isRtl ? 'left-6' : 'right-6'} print:hidden`}
+        className={`fixed bottom-6 z-[60] ${isRtl ? 'left-6' : 'right-6'} lg:hidden print:hidden`}
       >
         {/* Panneau des liens */}
         {fabOpen && (
@@ -149,32 +192,7 @@ export function Layout(): ReactElement {
               {user?.full_name} · {user?.role}
             </div>
 
-            <nav className="space-y-1">
-              {visibleItems.map(({ to, key, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  onClick={() => setFabOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition ${
-                      isActive
-                        ? 'bg-nabd-green text-white shadow-sm'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`
-                  }
-                >
-                  <Icon size={18} />
-                  <span>{t(`nav.${key}`)}</span>
-                </NavLink>
-              ))}
-
-              <button
-                onClick={() => void doLogout()}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-nabd-red hover:bg-nabd-red/10 w-full"
-              >
-                <LogOut size={18} /> {t('app.logout')}
-              </button>
-            </nav>
+            {links}
           </div>
         )}
 
