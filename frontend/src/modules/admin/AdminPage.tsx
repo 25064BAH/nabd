@@ -275,7 +275,7 @@ export function AdminPage(): ReactElement {
           <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
             <tr>
               <th className="text-start p-3">{t('admin.full_name')}</th>
-              <th className="text-start p-3 min-w-[240px]">Email / Téléphone</th>
+              <th className="text-start p-3 min-w-[260px]">Email / Téléphone</th>
               <th className="text-start p-3">{t('admin.role')}</th>
               <th className="text-start p-3">Statut</th>
               <th className="text-start p-3">{t('common.actions')}</th>
@@ -292,9 +292,15 @@ export function AdminPage(): ReactElement {
             {users.map((u) => (
               <tr key={u._id} className="border-t border-slate-100 dark:border-slate-800">
                 <td className="p-3 font-medium">{u.full_name}</td>
-                <td className="p-3 min-w-[240px] max-w-[340px]">
-                  {u.email && <div className="break-all">📧 {u.email}</div>}
-                  {u.phone && <div className="text-xs text-slate-500 break-all">📱 {u.phone}</div>}
+                <td className="p-3 align-top">
+                  {u.email && (
+                    <div className="text-sm break-all max-w-[320px] whitespace-normal">📧 {u.email}</div>
+                  )}
+                  {u.phone && (
+                    <div className="text-xs text-slate-500 break-all max-w-[320px] whitespace-normal">
+                      📱 {u.phone}
+                    </div>
+                  )}
                   {!u.email && !u.phone && <div className="text-slate-400">—</div>}
                 </td>
                 <td className="p-3">

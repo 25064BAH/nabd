@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Logo } from './Logo';
 import { WaveBackground } from './WaveBackground';
+import { PhoneFab } from './PhoneFab';
 import { useTheme } from '../hooks/useTheme';
 import { useSyncStatus } from '../hooks/useSync';
 import { currentUser, hasPermission, logout } from '../services/auth';
@@ -74,7 +75,7 @@ export function Layout(): ReactElement {
       <WaveBackground />
 
       <aside
-        className={`fixed lg:static inset-y-0 start-0 z-40 w-64 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-e border-slate-200 dark:border-slate-800 transform transition-transform ${
+        className={`fixed lg:static inset-y-0 start-0 z-50 w-64 flex flex-col bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-e border-slate-200 dark:border-slate-800 transform transition-transform ${
           open
             ? 'translate-x-0'
             : isRtl
@@ -82,11 +83,11 @@ export function Layout(): ReactElement {
             : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <Logo size={40} withText />
         </div>
 
-        <nav className="p-3 space-y-1 overflow-y-auto h-[calc(100vh-160px)]">
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {ITEMS.filter((i) => hasPermission(i.perm)).map(({ to, key, icon: Icon }) => (
             <NavLink
               key={to}
@@ -106,13 +107,13 @@ export function Layout(): ReactElement {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-slate-200 dark:border-slate-800">
-          <div className="text-xs text-slate-500 mb-2">
+        <div className="p-3 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-white/95 dark:bg-slate-900/95">
+          <div className="text-xs text-slate-500 mb-2 break-all">
             {user?.full_name} · {user?.role}
           </div>
           <button
             onClick={() => void doLogout()}
-            className="flex items-center gap-2 text-sm text-nabd-red hover:underline"
+            className="flex items-center gap-2 text-sm text-nabd-red hover:underline w-full"
           >
             <LogOut size={16} /> {t('app.logout')}
           </button>
@@ -120,7 +121,7 @@ export function Layout(): ReactElement {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
-        <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800">
+        <header className="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between px-4 py-3">
             <button className="lg:hidden p-2" onClick={() => setOpen((o) => !o)}>
               <Menu size={20} />
@@ -167,6 +168,9 @@ export function Layout(): ReactElement {
           <Outlet />
         </main>
       </div>
+
+      {/* FAB téléphone */}
+      <PhoneFab phone={user?.phone ?? null} label={user?.full_name} />
     </div>
   );
 }
