@@ -110,6 +110,9 @@ export function Layout(): ReactElement {
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-white/95 dark:bg-slate-900/95">
           <div className="text-xs text-slate-500 mb-2 break-all">
             {user?.full_name} · {user?.role}
+            {user?.phone && (
+              <div className="text-[11px] text-slate-400 break-all">{user.phone}</div>
+            )}
           </div>
           <button
             onClick={() => void doLogout()}
@@ -169,7 +172,7 @@ export function Layout(): ReactElement {
         </main>
       </div>
 
-      {/* FAB téléphone */}
+      {/* FAB téléphone — à l'intérieur du conteneur racine */}
       <PhoneFab phone={user?.phone ?? null} label={user?.full_name} />
     </div>
   );
