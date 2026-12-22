@@ -6,6 +6,7 @@ import { audit } from '../utils/audit';
 import { createUserSchema } from '../validators/schemas';
 import { validateRealEmail } from '../utils/emailValidator';
 import { parseSpreadsheet, importUsersFromRows } from '../services/excelImportService';
+import { generateActivationLink } from './passwordController';
 
 export async function listUsers(_req: Request, res: Response) {
   const rows = await col('users')
@@ -18,8 +19,8 @@ export async function listUsers(_req: Request, res: Response) {
         $project: {
           _id: 1,
           email: 1,
-          full_name: 1,
           phone: 1,
+          full_name: 1,
           is_active: 1,
           role: '$role.code',
           department: '$dep.name',
@@ -34,42 +35,58 @@ export async function listUsers(_req: Request, res: Response) {
 export async function createUser(req: Request, res: Response) {
   const parsed = createUserSchema.parse(req.body);
 
-  const emailCheck = await validateRealEmail(parsed.email);
-  if (!emailCheck.valid) {
-    return res.status(400).json({ error: emailCheck.reason ?? 'EMAIL_DOMAIN_NOT_FOUND' });
+  if (parsed.email) {
+    const emailCheck = await validateRealEmail(parsed.email);
+    if (!emailCheck.valid) {
+      return res.status(400).json({ error: emailCheck.reason ?? 'EMAIL_DOMAIN_NOT_FOUND' });
+    }
+    const existing = await col('users').findOne({ email: parsed.email });
+    if (existing) return res.status(409).json({ error: 'EMAIL_ALREADY_EXISTS' });
   }
 
-  const existing = await col('users').findOne({ email: parsed.email });
-  if (existing) return res.status(409).json({ error: 'EMAIL_ALREADY_EXISTS' });
+  if (parsed.phone) {
+    const existingPhone = await col('users').findOne({ phone: parsed.phone });
+    if (existingPhone) return res.status(409).json({ error: 'PHONE_ALREADY_EXISTS' });
+  }
 
   const roleDoc = await col('roles').findOne({ code: parsed.role });
   if (!roleDoc) return res.status(400).json({ error: 'UNKNOWN_ROLE' });
 
   const id = uuid();
-  const hash = await bcrypt.hash(parsed.password, 10);
+  const rawPassword =
+    parsed.password && parsed.password.length >= 8
+      ? parsed.password
+      : Math.random().toString(36).slice(-12);
+
+  const hash = await bcrypt.hash(rawPassword, 10);
 
   await col('users').insertOne({
     _id: id,
-    email: parsed.email,
+    email: parsed.email ?? null,
+    phone: parsed.phone ?? null,
     full_name: parsed.full_name,
     password_hash: hash,
     role_id: roleDoc._id,
     department_id: parsed.department_id ?? null,
-    phone: parsed.phone ?? null,
     is_active: true,
     created_at: new Date(),
     updated_at: new Date(),
   });
+
+  const { link, sent } = await generateActivationLink(
+    { _id: id, email: parsed.email ?? null, phone: parsed.phone ?? null, full_name: parsed.full_name },
+    24
+  );
 
   await audit({
     userId: req.user!.id,
     action: 'USER_CREATE',
     entity: 'users',
     entityId: id,
-    newValue: { email: parsed.email, role: parsed.role },
+    newValue: { email: parsed.email, phone: parsed.phone, role: parsed.role },
   });
 
-  res.status(201).json({ id });
+  res.status(201).json({ id, activation_link: link, activation_sent: sent });
 }
 
 export async function importUsers(req: Request, res: Response) {
@@ -108,6 +125,44 @@ export async function importUsers(req: Request, res: Response) {
   }
 }
 
+export async function deleteUser(req: Request, res: Response) {
+  if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'FORBIDDEN_ADMIN_ONLY' });
+
+  const targetId = req.params.id;
+  if (targetId === req.user.id) {
+    return res.status(400).json({ error: 'CANNOT_DELETE_SELF' });
+  }
+
+  const target = await col('users').findOne({ _id: targetId });
+  if (!target) return res.status(404).json({ error: 'NOT_FOUND' });
+
+  const role = await col('roles').findOne({ _id: target.role_id });
+  if (role?.code === 'admin') {
+    const admins = await col('users').countDocuments({
+      role_id: target.role_id,
+      is_active: true,
+      _id: { $ne: targetId },
+    });
+    if (admins === 0) {
+      return res.status(400).json({ error: 'CANNOT_DELETE_LAST_ADMIN' });
+    }
+  }
+
+  await col('users').deleteOne({ _id: targetId });
+  await col('refresh_tokens').updateMany({ user_id: targetId }, { $set: { revoked: true } });
+
+  await audit({
+    userId: req.user.id,
+    action: 'USER_DELETE',
+    entity: 'users',
+    entityId: targetId,
+    oldValue: { email: target.email, phone: target.phone, full_name: target.full_name },
+  });
+
+  res.json({ ok: true });
+}
+
 export async function toggleUser(req: Request, res: Response) {
   const u = await col('users').findOne({ _id: req.params.id });
   if (!u) return res.status(404).json({ error: 'NOT_FOUND' });
@@ -117,6 +172,29 @@ export async function toggleUser(req: Request, res: Response) {
   );
   await audit({ userId: req.user!.id, action: 'USER_TOGGLE', entity: 'users', entityId: req.params.id });
   res.json({ ok: true });
+}
+
+export async function resendActivation(req: Request, res: Response) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'FORBIDDEN_ADMIN_ONLY' });
+  }
+
+  const user = await col('users').findOne({ _id: req.params.id });
+  if (!user) return res.status(404).json({ error: 'NOT_FOUND' });
+
+  const { link, sent } = await generateActivationLink(
+    { _id: user._id, email: user.email ?? null, phone: user.phone ?? null, full_name: user.full_name },
+    24
+  );
+
+  await audit({
+    userId: req.user.id,
+    action: 'USER_RESEND_ACTIVATION',
+    entity: 'users',
+    entityId: user._id,
+  });
+
+  res.json({ activation_link: link, activation_sent: sent });
 }
 
 export async function listDepartments(_req: Request, res: Response) {
@@ -172,48 +250,4 @@ export async function notifications(req: Request, res: Response) {
     .limit(100)
     .toArray();
   res.json({ data: rows });
-}
-
-export async function deleteUser(req: Request, res: Response) {
-  if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'FORBIDDEN_ADMIN_ONLY' });
-
-  const targetId = req.params.id;
-  if (targetId === req.user.id) {
-    return res.status(400).json({ error: 'CANNOT_DELETE_SELF' });
-  }
-
-  const target = await col('users').findOne({ _id: targetId });
-  if (!target) return res.status(404).json({ error: 'NOT_FOUND' });
-
-  // Protection : ne pas supprimer le dernier admin actif
-  const role = await col('roles').findOne({ _id: target.role_id });
-  if (role?.code === 'admin') {
-    const admins = await col('users').countDocuments({
-      role_id: target.role_id,
-      is_active: true,
-      _id: { $ne: targetId },
-    });
-    if (admins === 0) {
-      return res.status(400).json({ error: 'CANNOT_DELETE_LAST_ADMIN' });
-    }
-  }
-
-  await col('users').deleteOne({ _id: targetId });
-
-  // Révoquer les refresh tokens de l'utilisateur supprimé
-  await col('refresh_tokens').updateMany(
-    { user_id: targetId },
-    { $set: { revoked: true } }
-  );
-
-  await audit({
-    userId: req.user.id,
-    action: 'USER_DELETE',
-    entity: 'users',
-    entityId: targetId,
-    oldValue: { email: target.email, full_name: target.full_name },
-  });
-
-  res.json({ ok: true });
 }

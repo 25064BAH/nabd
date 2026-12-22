@@ -1,26 +1,35 @@
 import * as XLSX from 'xlsx';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import { v4 as uuid } from 'uuid';
 import { col } from '../config/db';
+import { generateActivationLink } from '../controllers/passwordController';
+import { isValidEmailSyntax } from '../utils/emailValidator';
+import { isValidMauritaniaPhone, formatMauritaniaPhone } from '../utils/phoneValidator';
 
 export interface ImportUserRow {
   email?: string;
+  phone?: string;
   full_name?: string;
   role?: string;
-  phone?: string;
   department_id?: string;
   password?: string;
 }
 
 export interface ImportResult {
-  created: { email: string; password: string; role: string }[];
+  created: {
+    email: string | null;
+    phone: string | null;
+    role: string;
+    activation_link?: string;
+    activation_sent?: boolean;
+  }[];
   skipped: { email: string; reason: string }[];
   errors: { email: string; error: string }[];
 }
 
 const ALLOWED_ROLES = ['admin', 'secretary', 'nurse', 'doctor', 'pharmacist', 'storekeeper'];
 
-/** Extrait les lignes d'un buffer Excel/ODS/CSV. */
 export function parseSpreadsheet(buffer: Buffer): ImportUserRow[] {
   const workbook = XLSX.read(buffer, { type: 'buffer' });
   const sheetName = workbook.SheetNames[0];
@@ -30,24 +39,15 @@ export function parseSpreadsheet(buffer: Buffer): ImportUserRow[] {
 
   return raw.map((r): ImportUserRow => {
     const normalized: Record<string, any> = {};
-    for (const [k, v] of Object.entries(r)) {
-      normalized[String(k).trim().toLowerCase()] = v;
-    }
-
-    const emailVal = normalized['email'];
-    const fullNameVal = normalized['full_name'] ?? normalized['nom'] ?? normalized['name'];
-    const roleVal = normalized['role'] ?? normalized['rôle'];
-    const phoneVal = normalized['phone'] ?? normalized['téléphone'];
-    const deptVal = normalized['department_id'] ?? normalized['service'];
-    const pwdVal = normalized['password'] ?? normalized['mot_de_passe'];
+    for (const [k, v] of Object.entries(r)) normalized[String(k).trim().toLowerCase()] = v;
 
     return {
-      email: emailVal != null ? String(emailVal).trim().toLowerCase() : '',
-      full_name: fullNameVal != null ? String(fullNameVal).trim() : '',
-      role: roleVal != null ? String(roleVal).trim().toLowerCase() : '',
-      phone: phoneVal != null && String(phoneVal).trim() !== '' ? String(phoneVal).trim() : undefined,
-      department_id: deptVal != null && String(deptVal).trim() !== '' ? String(deptVal).trim() : undefined,
-      password: pwdVal != null ? String(pwdVal) : '',
+      email: normalized['email'] ? String(normalized['email']).trim().toLowerCase() : undefined,
+      phone: normalized['phone'] ? String(normalized['phone']).trim() : undefined,
+      full_name: String(normalized['full_name'] ?? '').trim(),
+      role: String(normalized['role'] ?? '').trim().toLowerCase(),
+      department_id: normalized['department_id'] ? String(normalized['department_id']).trim() : undefined,
+      password: normalized['password'] ? String(normalized['password']) : undefined,
     };
   });
 }
@@ -56,59 +56,82 @@ export async function importUsersFromRows(rows: ImportUserRow[]): Promise<Import
   const result: ImportResult = { created: [], skipped: [], errors: [] };
 
   for (const row of rows) {
-    const email = (row.email ?? '').trim().toLowerCase();
+    const email = (row.email ?? '').trim().toLowerCase() || undefined;
+    const rawPhone = (row.phone ?? '').trim() || undefined;
     const fullName = String(row.full_name ?? '').trim();
     const roleCode = String(row.role ?? '').trim().toLowerCase();
 
-    if (!email || !fullName || !roleCode) {
-      result.errors.push({ email: email || '?', error: 'MISSING_FIELDS' });
+    if (!fullName || !roleCode || (!email && !rawPhone)) {
+      result.errors.push({ email: email ?? rawPhone ?? '?', error: 'MISSING_FIELDS' });
       continue;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!emailRegex.test(email)) {
+    if (email && !isValidEmailSyntax(email)) {
       result.errors.push({ email, error: 'INVALID_EMAIL_SYNTAX' });
       continue;
     }
 
+    let phone: string | undefined;
+    if (rawPhone) {
+      if (!isValidMauritaniaPhone(rawPhone)) {
+        result.errors.push({ email: email ?? rawPhone, error: 'INVALID_PHONE_NUMBER' });
+        continue;
+      }
+      phone = formatMauritaniaPhone(rawPhone);
+    }
+
     if (!ALLOWED_ROLES.includes(roleCode)) {
-      result.errors.push({ email, error: `UNKNOWN_ROLE(${roleCode})` });
+      result.errors.push({ email: email ?? phone ?? '?', error: `UNKNOWN_ROLE(${roleCode})` });
       continue;
     }
 
-    const existing = await col('users').findOne({ email });
-    if (existing) {
+    if (email && (await col('users').findOne({ email }))) {
       result.skipped.push({ email, reason: 'ALREADY_EXISTS' });
+      continue;
+    }
+    if (phone && (await col('users').findOne({ phone }))) {
+      result.skipped.push({ email: phone, reason: 'PHONE_ALREADY_EXISTS' });
       continue;
     }
 
     const roleDoc = await col('roles').findOne({ code: roleCode });
     if (!roleDoc) {
-      result.errors.push({ email, error: `ROLE_NOT_FOUND(${roleCode})` });
+      result.errors.push({ email: email ?? phone ?? '?', error: `ROLE_NOT_FOUND(${roleCode})` });
       continue;
     }
 
-    const password =
-      row.password && String(row.password).length >= 8
-        ? String(row.password)
-        : `Nabd@${Math.floor(100000 + Math.random() * 900000)}`;
-
-    const passwordHash = await bcrypt.hash(password, 10);
+    const id = uuid();
+    const tempPassword =
+      row.password && row.password.length >= 8
+        ? row.password
+        : crypto.randomBytes(16).toString('hex');
+    const passwordHash = await bcrypt.hash(tempPassword, 10);
 
     await col('users').insertOne({
-      _id: uuid(),
-      email,
+      _id: id,
+      email: email ?? null,
+      phone: phone ?? null,
       full_name: fullName,
       password_hash: passwordHash,
       role_id: roleDoc._id,
       department_id: row.department_id ?? null,
-      phone: row.phone ?? null,
       is_active: true,
       created_at: new Date(),
       updated_at: new Date(),
     });
 
-    result.created.push({ email, password, role: roleCode });
+    const { link, sent } = await generateActivationLink(
+      { _id: id, email: email ?? null, phone: phone ?? null, full_name: fullName },
+      24
+    );
+
+    result.created.push({
+      email: email ?? null,
+      phone: phone ?? null,
+      role: roleCode,
+      activation_link: link,
+      activation_sent: sent,
+    });
   }
 
   return result;
