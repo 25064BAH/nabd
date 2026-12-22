@@ -22,7 +22,7 @@ const upload = multer({
 const r = Router();
 
 /* ============================================================
- *  ROUTES PUBLIQUES (doivent être AVANT authenticate)
+ *  ROUTES PUBLIQUES — AVANT authenticate
  * ============================================================ */
 r.post('/auth/login', auth.login);
 r.post('/auth/refresh', auth.refresh);
@@ -54,7 +54,11 @@ r.put('/consultations/:id', requirePermission('consultations.write'), consultati
 r.get('/prescriptions', requirePermission('prescriptions.read'), prescriptions.list);
 r.get('/prescriptions/:id', requirePermission('prescriptions.read'), prescriptions.get);
 r.post('/prescriptions', requirePermission('prescriptions.write'), prescriptions.create);
-r.patch('/prescriptions/:id/status', requirePermission('prescriptions.read'), prescriptions.updateStatus);
+r.patch(
+  '/prescriptions/:id/status',
+  requirePermission('prescriptions.read'),
+  prescriptions.updateStatus
+);
 
 /* -------------------- Pharmacie -------------------- */
 r.get('/pharmacy/medications', requirePermission('pharmacy.read'), pharmacy.listMedications);
