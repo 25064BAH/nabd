@@ -33,6 +33,7 @@ app.use(async (_req, res, next) => {
   }
 });
 
+app.get('/', (_req, res) => res.json({ service: 'NABD API', status: 'ok' }));
 app.get('/health', (_req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 app.use('/api', routes);
 app.use(errorHandler);
