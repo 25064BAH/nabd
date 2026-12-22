@@ -1,10 +1,10 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import { v4 as uuid } from 'uuid';
 import { col } from '../config/db';
 import { audit } from '../utils/audit';
 import { createUserSchema } from '../validators/schemas';
-import { validateRealEmail } from '../utils/emailValidator';
 import { parseSpreadsheet, importUsersFromRows } from '../services/excelImportService';
 import { generateActivationLink } from './passwordController';
 
@@ -35,17 +35,15 @@ export async function listUsers(_req: Request, res: Response) {
 export async function createUser(req: Request, res: Response) {
   const parsed = createUserSchema.parse(req.body);
 
-  if (parsed.email) {
-    const emailCheck = await validateRealEmail(parsed.email);
-    if (!emailCheck.valid) {
-      return res.status(400).json({ error: emailCheck.reason ?? 'EMAIL_DOMAIN_NOT_FOUND' });
-    }
-    const existing = await col('users').findOne({ email: parsed.email });
+  const email = parsed.email ?? null;
+  const phone = parsed.phone ?? null;
+
+  if (email) {
+    const existing = await col('users').findOne({ email });
     if (existing) return res.status(409).json({ error: 'EMAIL_ALREADY_EXISTS' });
   }
-
-  if (parsed.phone) {
-    const existingPhone = await col('users').findOne({ phone: parsed.phone });
+  if (phone) {
+    const existingPhone = await col('users').findOne({ phone });
     if (existingPhone) return res.status(409).json({ error: 'PHONE_ALREADY_EXISTS' });
   }
 
@@ -56,14 +54,14 @@ export async function createUser(req: Request, res: Response) {
   const rawPassword =
     parsed.password && parsed.password.length >= 8
       ? parsed.password
-      : Math.random().toString(36).slice(-12);
+      : crypto.randomBytes(8).toString('hex');
 
   const hash = await bcrypt.hash(rawPassword, 10);
 
   await col('users').insertOne({
     _id: id,
-    email: parsed.email ?? null,
-    phone: parsed.phone ?? null,
+    email,
+    phone,
     full_name: parsed.full_name,
     password_hash: hash,
     role_id: roleDoc._id,
@@ -74,7 +72,7 @@ export async function createUser(req: Request, res: Response) {
   });
 
   const { link, sent } = await generateActivationLink(
-    { _id: id, email: parsed.email ?? null, phone: parsed.phone ?? null, full_name: parsed.full_name },
+    { _id: id, email, phone, full_name: parsed.full_name },
     24
   );
 
@@ -83,10 +81,16 @@ export async function createUser(req: Request, res: Response) {
     action: 'USER_CREATE',
     entity: 'users',
     entityId: id,
-    newValue: { email: parsed.email, phone: parsed.phone, role: parsed.role },
+    newValue: { email, phone, role: parsed.role },
   });
 
-  res.status(201).json({ id, activation_link: link, activation_sent: sent });
+  res.status(201).json({
+    id,
+    activation_link: link,
+    activation_sent: sent,
+    // Mot de passe temporaire si aucun mot de passe fourni
+    temporary_password: parsed.password ? undefined : rawPassword,
+  });
 }
 
 export async function importUsers(req: Request, res: Response) {
@@ -95,15 +99,12 @@ export async function importUsers(req: Request, res: Response) {
   }
 
   const file = (req as any).file as { buffer: Buffer; originalname: string } | undefined;
-  if (!file) {
-    return res.status(400).json({ error: 'FILE_REQUIRED' });
-  }
+  if (!file) return res.status(400).json({ error: 'FILE_REQUIRED' });
 
   try {
     const rows = parseSpreadsheet(file.buffer);
-    if (!rows.length) {
-      return res.status(400).json({ error: 'EMPTY_SPREADSHEET' });
-    }
+    if (!rows.length) return res.status(400).json({ error: 'EMPTY_SPREADSHEET' });
+
     const result = await importUsersFromRows(rows);
 
     await audit({
@@ -144,9 +145,7 @@ export async function deleteUser(req: Request, res: Response) {
       is_active: true,
       _id: { $ne: targetId },
     });
-    if (admins === 0) {
-      return res.status(400).json({ error: 'CANNOT_DELETE_LAST_ADMIN' });
-    }
+    if (admins === 0) return res.status(400).json({ error: 'CANNOT_DELETE_LAST_ADMIN' });
   }
 
   await col('users').deleteOne({ _id: targetId });

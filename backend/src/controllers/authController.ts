@@ -6,7 +6,8 @@ import { col } from '../config/db';
 import { loginSchema } from '../validators/schemas';
 import { signAccess, signRefresh, verifyRefresh } from '../utils/jwt';
 import { audit } from '../utils/audit';
-import { verifyEmailExistence } from '../utils/emailVerify';
+import { isValidEmailSyntax } from '../utils/emailValidator';
+import { isValidMauritaniaPhone, formatMauritaniaPhone } from '../utils/phoneValidator';
 
 async function loadPermissions(roleId: string): Promise<string[]> {
   const rp = await col('role_permissions').find({ role_id: roleId }).toArray();
@@ -16,17 +17,26 @@ async function loadPermissions(roleId: string): Promise<string[]> {
   return perms.map((p) => p.code as string);
 }
 
+/**
+ * Login OPEN pour tests : accepte email (existant dans la base) OU téléphone mauritanien.
+ * Pas de vérification DNS MX ici — seul le compte en base doit exister + mot de passe correct.
+ */
 export async function login(req: Request, res: Response) {
   try {
-    const { email, password } = loginSchema.parse(req.body);
+    const { identifier, password } = loginSchema.parse(req.body);
+    const id = String(identifier).trim();
 
-    // Vérification réelle de l'existence de l'adresse email
-    const emailCheck = await verifyEmailExistence(email);
-    if (!emailCheck.valid) {
-      return res.status(400).json({ error: emailCheck.reason ?? 'EMAIL_NOT_FOUND' });
+    let user = null;
+
+    if (isValidEmailSyntax(id)) {
+      user = await col('users').findOne({ email: id.toLowerCase(), is_active: true });
+    } else if (isValidMauritaniaPhone(id)) {
+      const phone = formatMauritaniaPhone(id);
+      user = await col('users').findOne({ phone, is_active: true });
+    } else {
+      return res.status(400).json({ error: 'INVALID_IDENTIFIER' });
     }
 
-    const user = await col('users').findOne({ email, is_active: true });
     if (!user) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
 
     const ok = await bcrypt.compare(password, user.password_hash);
@@ -36,7 +46,12 @@ export async function login(req: Request, res: Response) {
     if (!role) return res.status(500).json({ error: 'ROLE_NOT_FOUND' });
 
     const permissions = await loadPermissions(user.role_id);
-    const access = signAccess({ sub: user._id, email: user.email, role: role.code, permissions });
+    const access = signAccess({
+      sub: user._id,
+      email: user.email ?? '',
+      role: role.code,
+      permissions,
+    });
     const refresh = signRefresh(user._id);
 
     await col('refresh_tokens').insertOne({
@@ -55,7 +70,8 @@ export async function login(req: Request, res: Response) {
       refresh_token: refresh,
       user: {
         id: user._id,
-        email: user.email,
+        email: user.email ?? null,
+        phone: user.phone ?? null,
         full_name: user.full_name,
         role: role.code,
         permissions,
@@ -64,6 +80,9 @@ export async function login(req: Request, res: Response) {
     });
   } catch (err: any) {
     console.error('[LOGIN ERROR]', err);
+    if (err?.name === 'ZodError') {
+      return res.status(400).json({ error: 'VALIDATION', details: err.errors });
+    }
     res.status(500).json({ error: 'LOGIN_FAILED', message: err?.message ?? 'Erreur de connexion' });
   }
 }
@@ -87,7 +106,14 @@ export async function refresh(req: Request, res: Response) {
     const role = await col('roles').findOne({ _id: user.role_id });
     if (!role) return res.status(500).json({ error: 'ROLE_NOT_FOUND' });
     const permissions = await loadPermissions(user.role_id);
-    res.json({ access_token: signAccess({ sub: user._id, email: user.email, role: role.code, permissions }) });
+    res.json({
+      access_token: signAccess({
+        sub: user._id,
+        email: user.email ?? '',
+        role: role.code,
+        permissions,
+      }),
+    });
   } catch {
     res.status(401).json({ error: 'INVALID_REFRESH' });
   }
@@ -108,7 +134,8 @@ export async function me(req: Request, res: Response) {
   const role = await col('roles').findOne({ _id: user.role_id });
   res.json({
     id: user._id,
-    email: user.email,
+    email: user.email ?? null,
+    phone: user.phone ?? null,
     full_name: user.full_name,
     department_id: user.department_id ?? null,
     role: role?.code,
