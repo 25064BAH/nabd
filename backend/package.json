@@ -4,14 +4,14 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "node dist/server.js",
     "seed": "tsx src/scripts/seed.ts",
     "test": "vitest run",
     "seed:users": "tsx src/scripts/seedUsers.ts",
     "create-admin": "tsx src/scripts/createAdmin.ts",
     "purge-demo": "tsx src/scripts/purgeDemo.ts",
+    "vercel-build": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
-    "vercel-build": "tsc -p tsconfig.json"
+    "start": "node dist/server.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
