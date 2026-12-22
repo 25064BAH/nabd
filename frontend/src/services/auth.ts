@@ -1,6 +1,12 @@
+import { v4 as uuid } from 'uuid';
 import { api } from './api';
 import type { User } from '../types';
-import { v4 as uuid } from 'uuid';
+
+interface LoginResponse {
+  access_token: string;
+  refresh_token: string;
+  user: User;
+}
 
 export function getDeviceId(): string {
   let id = localStorage.getItem('nabd_device_id');
@@ -11,15 +17,15 @@ export function getDeviceId(): string {
   return id;
 }
 
-export async function login(email: string, password: string): Promise<User> {
-  const { data } = await api.post('/auth/login', { email, password });
+export async function login(identifier: string, password: string): Promise<User> {
+  const { data } = await api.post<LoginResponse>('/auth/login', { identifier, password });
   localStorage.setItem('nabd_access', data.access_token);
   localStorage.setItem('nabd_refresh', data.refresh_token);
   localStorage.setItem('nabd_user', JSON.stringify(data.user));
   return data.user;
 }
 
-export async function logout() {
+export async function logout(): Promise<void> {
   try {
     const refresh = localStorage.getItem('nabd_refresh');
     if (refresh) await api.post('/auth/logout', { refresh_token: refresh });
@@ -31,7 +37,8 @@ export async function logout() {
 
 export function currentUser(): User | null {
   const raw = localStorage.getItem('nabd_user');
-  return raw ? JSON.parse(raw) : null;
+  if (!raw) return null;
+  try { return JSON.parse(raw) as User; } catch { return null; }
 }
 
 export function hasPermission(perm: string): boolean {

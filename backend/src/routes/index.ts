@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 
 import * as auth from '../controllers/authController';
+import * as password from '../controllers/passwordController';
 import * as patients from '../controllers/patientsController';
 import * as consultations from '../controllers/consultationsController';
 import * as prescriptions from '../controllers/prescriptionsController';
@@ -27,6 +28,8 @@ const r = Router();
 r.post('/auth/login', auth.login);
 r.post('/auth/refresh', auth.refresh);
 r.post('/auth/logout', auth.logout);
+r.post('/auth/forgot-password', password.forgotPassword);
+r.post('/auth/reset-password', password.resetPassword);
 
 /* ============================================================
  *  Middleware d'authentification : tout ce qui suit est protégé
@@ -87,6 +90,11 @@ r.post(
 );
 r.delete('/admin/users/:id', requirePermission('admin.manage'), admin.deleteUser);
 r.post('/admin/users/:id/toggle', requirePermission('admin.manage'), admin.toggleUser);
+r.post(
+  '/admin/users/:id/resend-activation',
+  requirePermission('admin.manage'),
+  admin.resendActivation
+);
 
 r.get('/admin/departments', admin.listDepartments);
 r.post('/admin/departments', requirePermission('departments.manage'), admin.createDepartment);
