@@ -27,17 +27,9 @@ export const env = {
     pass: process.env.SMTP_PASS ?? '',
   },
 
-  gmail: {
-    user: process.env.GMAIL_USER ?? '',
-    clientId: process.env.GMAIL_CLIENT_ID ?? '',
-    clientSecret: process.env.GMAIL_CLIENT_SECRET ?? '',
-    refreshToken: process.env.GMAIL_REFRESH_TOKEN ?? '',
-  },
-
   mailFrom: process.env.MAIL_FROM ?? 'NABD <no-reply@nabd.mr>',
   appUrl: process.env.APP_URL ?? 'http://localhost:5173',
 
-  /** Mode de vérification email : 'smtp' | 'dns' | 'off' */
   emailVerifyMode: (process.env.EMAIL_VERIFY_MODE ?? 'dns') as 'smtp' | 'dns' | 'off',
 };
 
