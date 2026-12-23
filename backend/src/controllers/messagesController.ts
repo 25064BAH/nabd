@@ -4,6 +4,7 @@ import { col } from '../config/db';
 import { sendMail, fetchIncomingEmails, verifySmtp } from '../services/mailService';
 import { isValidEmailSyntax } from '../utils/emailValidator';
 import { audit } from '../utils/audit';
+import { pushToUser } from './realtimeController';
 
 async function notifyNewMessage(opts: {
   type: 'internal_message' | 'external_email' | 'message_reply' | 'email_received';
@@ -13,7 +14,7 @@ async function notifyNewMessage(opts: {
   roleCode?: string | null;
   fromUserId?: string | null;
 }) {
-  await col('notifications').insertOne({
+  const notification = {
     _id: uuid(),
     role_code: opts.roleCode ?? null,
     user_id: opts.toUserId ?? null,
@@ -23,6 +24,13 @@ async function notifyNewMessage(opts: {
     body: opts.body,
     is_read: false,
     created_at: new Date(),
+  };
+  await col('notifications').insertOne(notification);
+
+  // Temps réel : pousser la notification
+  pushToUser(opts.toUserId ?? null, opts.roleCode ?? null, {
+    kind: 'notification',
+    notification,
   });
 }
 
@@ -145,6 +153,13 @@ export async function sendInternalMessage(req: Request, res: Response) {
     fromUserId: req.user.id,
   });
 
+  pushToUser(targetUser._id, null, {
+    kind: 'message',
+    threadId,
+    subject,
+    from: req.user.email,
+  });
+
   let emailSent = false;
   let reason: string | undefined;
 
@@ -219,6 +234,13 @@ export async function replyMessage(req: Request, res: Response) {
       body: last.subject,
       toUserId: replyToUser._id,
       fromUserId: req.user.id,
+    });
+
+    pushToUser(replyToUser._id, null, {
+      kind: 'message',
+      threadId: thread_id,
+      subject: last.subject,
+      from: req.user.email,
     });
   }
 

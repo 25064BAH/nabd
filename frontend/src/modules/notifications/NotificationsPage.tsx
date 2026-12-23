@@ -8,6 +8,7 @@ import { api } from '../../services/api';
 import { formatDateTime } from '../../utils/format';
 import { currentUser } from '../../services/auth';
 import { Logo } from '../../components/Logo';
+import { useRealtime } from '../../hooks/useRealtime';
 
 interface NotificationItem {
   _id: string;
@@ -53,7 +54,6 @@ type Tab = 'notifications' | 'inbox' | 'compose';
 export function NotificationsPage(): ReactElement {
   const { t } = useTranslation();
   const user = currentUser();
-  const isAdmin = user?.role === 'admin';
 
   const [tab, setTab] = useState<Tab>('notifications');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -100,6 +100,36 @@ export function NotificationsPage(): ReactElement {
     void loadUsers();
   }, [loadNotifications, loadThreads, loadUsers]);
 
+  const openThread = useCallback(
+    async (threadId: string): Promise<void> => {
+      setActiveThreadId(threadId);
+      setError('');
+      try {
+        const r = await api.get<{ data: MessageItem[] }>(`/messages/threads/${threadId}`);
+        setActiveThread(r.data.data ?? []);
+        await api.post(`/messages/threads/${threadId}/read`);
+        await loadThreads();
+      } catch (err: any) {
+        const code = err?.response?.data?.error;
+        setError(code ?? err?.message ?? t('common.error'));
+      }
+    },
+    [loadThreads, t]
+  );
+
+  // Temps réel : mise à jour sans refresh
+  useRealtime((e) => {
+    if (e.kind === 'notification') {
+      void loadNotifications();
+    } else if (e.kind === 'message') {
+      void loadThreads();
+      void loadNotifications();
+      if (activeThreadId && e.threadId === activeThreadId) {
+        void openThread(activeThreadId);
+      }
+    }
+  });
+
   const flashSuccess = (msg: string): void => {
     setSuccess(msg);
     setError('');
@@ -113,19 +143,6 @@ export function NotificationsPage(): ReactElement {
     else if (code === 'INVALID_EMAIL_SYNTAX') setError(t('auth.invalid_email'));
     else if (code === 'EMAIL_ALREADY_EXISTS') setError('Cet email existe déjà');
     else setError(detail ?? code ?? err?.message ?? t('common.error'));
-  };
-
-  const openThread = async (threadId: string): Promise<void> => {
-    setActiveThreadId(threadId);
-    setError('');
-    try {
-      const r = await api.get<{ data: MessageItem[] }>(`/messages/threads/${threadId}`);
-      setActiveThread(r.data.data ?? []);
-      await api.post(`/messages/threads/${threadId}/read`);
-      await loadThreads();
-    } catch (err) {
-      handleApiError(err);
-    }
   };
 
   const deleteThread = async (threadId: string): Promise<void> => {

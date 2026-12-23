@@ -1,14 +1,27 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  LayoutDashboard, Users, Stethoscope, FileText, Pill, Warehouse,
-  UserCog, Building2, BarChart3, Bell, Shield, LogOut, Menu, X,
+  LayoutDashboard,
+  Users,
+  Stethoscope,
+  FileText,
+  Pill,
+  Warehouse,
+  UserCog,
+  Building2,
+  BarChart3,
+  Bell,
+  Shield,
+  LogOut,
+  Menu,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { currentUser, hasPermission, logout } from '../services/auth';
 import { getCurrentLanguage } from '../utils/language';
+import { useRealtime } from '../hooks/useRealtime';
 
 interface NavItem {
   to: string;
@@ -49,21 +62,25 @@ export function NavFab(): ReactElement {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  // Charger le compteur de messages non lus
-  useEffect(() => {
-    let active = true;
-    const loadCount = async () => {
-      try {
-        const res = await api.get<{ unread_messages?: number }>('/notifications');
-        if (active) setUnreadMessages(res.data.unread_messages ?? 0);
-      } catch {
-        /* ignore */
-      }
-    };
-    void loadCount();
-    const interval = setInterval(loadCount, 30_000);
-    return () => { active = false; clearInterval(interval); };
+  const refreshCount = useCallback(async () => {
+    try {
+      const res = await api.get<{ unread_messages?: number }>('/notifications');
+      setUnreadMessages(res.data.unread_messages ?? 0);
+    } catch {
+      /* ignore */
+    }
   }, []);
+
+  useEffect(() => {
+    void refreshCount();
+    const interval = setInterval(refreshCount, 30_000);
+    return () => clearInterval(interval);
+  }, [refreshCount]);
+
+  // Temps réel : mise à jour du compteur dès qu'un événement arrive
+  useRealtime(() => {
+    void refreshCount();
+  });
 
   const doLogout = async (): Promise<void> => {
     setOpen(false);

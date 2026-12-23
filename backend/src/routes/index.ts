@@ -12,6 +12,7 @@ import * as sync from '../controllers/syncController';
 import * as admin from '../controllers/adminController';
 import * as reports from '../controllers/reportsController';
 import * as messages from '../controllers/messagesController';
+import * as realtime from '../controllers/realtimeController';
 
 import { authenticate, requirePermission } from '../middleware/auth';
 
@@ -108,4 +109,6 @@ r.patch('/messages/:id/read', messages.markRead);
 r.delete('/messages/:id', messages.deleteMessage);
 r.get('/messages/users', messages.listUsersForMessaging);
 
+
+r.get('/messages/stream', realtime.stream);
 export default r;
