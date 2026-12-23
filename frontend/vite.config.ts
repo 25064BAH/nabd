@@ -8,21 +8,14 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['logo/logo.png', 'icons/icon.svg'],
-      manifest: false, // on fournit public/manifest.json
+      manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
-        runtimeCaching: [
-          {
-            urlPattern: /\/api\/sync\/pull/,
-            handler: 'NetworkFirst',
-            options: { cacheName: 'api-pull', networkTimeoutSeconds: 5 },
-          },
-        ],
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
       },
     }),
   ],
-  server: {
-    port: 5173,
-    proxy: { '/api': 'http://localhost:4000' },
-  },
+  server: { port: 5173, proxy: { '/api': 'http://localhost:4000' } },
 });
