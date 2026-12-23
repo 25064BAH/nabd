@@ -5,6 +5,27 @@ import { sendMail, fetchIncomingEmails, verifySmtp } from '../services/mailServi
 import { isValidEmailSyntax } from '../utils/emailValidator';
 import { audit } from '../utils/audit';
 
+/** Crée une notification pour un nouvel envoi de message */
+async function notifyNewMessage(opts: {
+  type: 'internal_message' | 'external_email' | 'message_reply' | 'email_received';
+  title: string;
+  body: string;
+  toUserId?: string | null;
+  roleCode?: string | null;
+  fromUserId?: string | null;
+}) {
+  await col('notifications').insertOne({
+    _id: uuid(),
+    role_code: opts.roleCode ?? null,
+    user_id: opts.toUserId ?? null,
+    type: opts.type,
+    title: opts.title,
+    body: opts.body,
+    is_read: false,
+    created_at: new Date(),
+  });
+}
+
 export async function testSmtp(_req: Request, res: Response) {
   const result = await verifySmtp();
   res.json(result);
@@ -12,7 +33,6 @@ export async function testSmtp(_req: Request, res: Response) {
 
 export async function listMessages(req: Request, res: Response) {
   if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
-
   const isAdmin = req.user.role === 'admin';
   const filter = isAdmin
     ? {}
@@ -24,14 +44,12 @@ export async function listMessages(req: Request, res: Response) {
           { to: req.user.email },
         ],
       };
-
   const rows = await col('messages').find(filter).sort({ created_at: -1 }).limit(200).toArray();
   res.json({ data: rows });
 }
 
 export async function listThreads(req: Request, res: Response) {
   if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
-
   const isAdmin = req.user.role === 'admin';
   const match = isAdmin
     ? {}
@@ -54,6 +72,15 @@ export async function listThreads(req: Request, res: Response) {
           subject: { $first: '$subject' },
           last_at: { $last: '$created_at' },
           count: { $sum: 1 },
+          unread: {
+            $sum: {
+              $cond: [
+                { $and: [{ $eq: ['$read', false] }, { $ne: ['$from_user_id', req.user.id] }] },
+                1,
+                0,
+              ],
+            },
+          },
           last_message: { $last: '$$ROOT' },
         },
       },
@@ -67,7 +94,6 @@ export async function listThreads(req: Request, res: Response) {
 
 export async function getThread(req: Request, res: Response) {
   if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
-
   const rows = await col('messages')
     .find({ thread_id: req.params.threadId })
     .sort({ created_at: 1 })
@@ -107,15 +133,11 @@ export async function sendInternalMessage(req: Request, res: Response) {
     created_at: new Date(),
   });
 
-  await col('notifications').insertOne({
-    _id: uuid(),
-    role_code: null,
-    user_id: targetUser._id,
+  await notifyNewMessage({
     type: 'internal_message',
-    title: `Message de ${req.user.email}`,
+    title: `Nouveau message de ${req.user.email}`,
     body: subject,
-    is_read: false,
-    created_at: new Date(),
+    toUserId: targetUser._id,
   });
 
   let emailSent = false;
@@ -143,12 +165,7 @@ export async function sendInternalMessage(req: Request, res: Response) {
     newValue: { to: targetUser.email, subject, emailSent },
   });
 
-  res.status(201).json({
-    ok: true,
-    thread_id: threadId,
-    email_sent: emailSent,
-    reason: emailSent ? undefined : reason,
-  });
+  res.status(201).json({ ok: true, thread_id: threadId, email_sent: emailSent, reason: emailSent ? undefined : reason });
 }
 
 export async function replyMessage(req: Request, res: Response) {
@@ -158,11 +175,7 @@ export async function replyMessage(req: Request, res: Response) {
   const { body, send_email } = req.body as { body: string; send_email?: boolean };
   if (!body) return res.status(400).json({ error: 'BODY_REQUIRED' });
 
-  const lastMsg = await col('messages')
-    .find({ thread_id })
-    .sort({ created_at: -1 })
-    .limit(1)
-    .toArray();
+  const lastMsg = await col('messages').find({ thread_id }).sort({ created_at: -1 }).limit(1).toArray();
   const last = lastMsg[0];
   if (!last) return res.status(404).json({ error: 'THREAD_NOT_FOUND' });
 
@@ -184,6 +197,15 @@ export async function replyMessage(req: Request, res: Response) {
     read: false,
     created_at: new Date(),
   });
+
+  if (replyToUser) {
+    await notifyNewMessage({
+      type: 'message_reply',
+      title: `Réponse de ${req.user.email}`,
+      body: last.subject,
+      toUserId: replyToUser._id,
+    });
+  }
 
   let emailSent = false;
   let reason: string | undefined;
@@ -212,28 +234,17 @@ export async function replyMessage(req: Request, res: Response) {
     newValue: { thread_id, to: replyToEmail, emailSent },
   });
 
-  res.status(201).json({
-    ok: true,
-    email_sent: emailSent,
-    reason: emailSent ? undefined : reason,
-  });
+  res.status(201).json({ ok: true, email_sent: emailSent, reason: emailSent ? undefined : reason });
 }
 
-/**
- * Envoi d'un email externe — désormais autorisé à TOUS les utilisateurs authentifiés.
- */
 export async function sendExternalEmail(req: Request, res: Response) {
   if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
 
   const { to, subject, body } = req.body as { to: string; subject: string; body: string };
   const recipient = (to ?? '').trim().toLowerCase();
 
-  if (!recipient || !subject || !body) {
-    return res.status(400).json({ error: 'TO_SUBJECT_BODY_REQUIRED' });
-  }
-  if (!isValidEmailSyntax(recipient)) {
-    return res.status(400).json({ error: 'INVALID_EMAIL_SYNTAX' });
-  }
+  if (!recipient || !subject || !body) return res.status(400).json({ error: 'TO_SUBJECT_BODY_REQUIRED' });
+  if (!isValidEmailSyntax(recipient)) return res.status(400).json({ error: 'INVALID_EMAIL_SYNTAX' });
 
   const threadId = uuid();
 
@@ -247,6 +258,13 @@ export async function sendExternalEmail(req: Request, res: Response) {
     saveEvenIfNotSent: true,
   });
 
+  await notifyNewMessage({
+    type: 'external_email',
+    title: `Email envoyé par ${req.user.email}`,
+    body: `${subject} → ${recipient}`,
+    roleCode: 'admin',
+  });
+
   await audit({
     userId: req.user.id,
     action: 'EMAIL_SEND_EXTERNAL',
@@ -254,12 +272,7 @@ export async function sendExternalEmail(req: Request, res: Response) {
     newValue: { to: recipient, subject, emailSent: result.emailSent },
   });
 
-  res.status(201).json({
-    ok: true,
-    thread_id: result.threadId,
-    email_sent: result.emailSent,
-    reason: result.emailSent ? undefined : result.reason,
-  });
+  res.status(201).json({ ok: true, thread_id: result.threadId, email_sent: result.emailSent, reason: result.emailSent ? undefined : result.reason });
 }
 
 export async function pullIncomingEmails(_req: Request, res: Response) {
@@ -277,21 +290,24 @@ export async function markRead(req: Request, res: Response) {
   res.json({ ok: true });
 }
 
+export async function markThreadRead(req: Request, res: Response) {
+  if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
+  await col('messages').updateMany(
+    { thread_id: req.params.threadId, read: false },
+    { $set: { read: true } }
+  );
+  res.json({ ok: true });
+}
+
 export async function listUsersForMessaging(req: Request, res: Response) {
   if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
-
   const rows = await col('users')
     .find({ is_active: true })
-    .project({ _id: 1, email: 1, full_name: 1, role_id: 1 })
+    .project({ _id: 1, email: 1, phone: 1, full_name: 1, role_id: 1 })
     .toArray();
   res.json({ data: rows });
 }
 
-/**
- * Supprimer une conversation (thread).
- * - Admin : peut supprimer n'importe quel thread.
- * - Utilisateur : peut supprimer uniquement les threads auxquels il participe.
- */
 export async function deleteThread(req: Request, res: Response) {
   if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
 
@@ -311,7 +327,6 @@ export async function deleteThread(req: Request, res: Response) {
   }
 
   const result = await col('messages').deleteMany({ thread_id: threadId });
-
   await audit({
     userId: req.user.id,
     action: 'THREAD_DELETE',
@@ -319,6 +334,5 @@ export async function deleteThread(req: Request, res: Response) {
     entityId: threadId,
     newValue: { deletedCount: result.deletedCount },
   });
-
   res.json({ ok: true, deleted: result.deletedCount });
 }

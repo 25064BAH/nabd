@@ -115,4 +115,6 @@ r.get('/messages/test-smtp', messages.testSmtp);
 r.patch('/messages/:id/read', messages.markRead);
 r.get('/messages/users', messages.listUsersForMessaging);
 
+r.post('/messages/threads/:threadId/read', messages.markThreadRead);
+
 export default r;

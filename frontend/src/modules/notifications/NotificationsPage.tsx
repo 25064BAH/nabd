@@ -33,12 +33,14 @@ interface ThreadSummary {
   subject: string;
   last_at: string;
   count: number;
+  unread?: number;
   last_message: MessageItem;
 }
 
 interface UserItem {
   _id: string;
   email: string;
+  phone?: string | null;
   full_name: string;
 }
 
@@ -47,6 +49,7 @@ type Tab = 'notifications' | 'inbox' | 'compose';
 export function NotificationsPage(): ReactElement {
   const { t } = useTranslation();
   const user = currentUser();
+  const isAdmin = user?.role === 'admin';
 
   const [tab, setTab] = useState<Tab>('notifications');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -114,6 +117,8 @@ export function NotificationsPage(): ReactElement {
     try {
       const r = await api.get<{ data: MessageItem[] }>(`/messages/threads/${threadId}`);
       setActiveThread(r.data.data ?? []);
+      await api.post(`/messages/threads/${threadId}/read`);
+      await loadThreads();
     } catch (err) {
       handleApiError(err);
     }
@@ -260,7 +265,7 @@ export function NotificationsPage(): ReactElement {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">{t('nav.notifications')}</h1>
+        <h1 className="text-2xl font-bold">{t('nav.messages') || 'Messages'}</h1>
         <button
           onClick={() => void pullImap()}
           disabled={loadingPull}
@@ -364,6 +369,11 @@ export function NotificationsPage(): ReactElement {
                         : `💬 ${th.last_message.from} → ${th.last_message.to}`}
                     </div>
                   </button>
+                  {(th.unread ?? 0) > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-nabd-red text-white text-[10px] font-bold shrink-0">
+                      {th.unread}
+                    </span>
+                  )}
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -473,7 +483,7 @@ export function NotificationsPage(): ReactElement {
                 .filter((u) => u._id !== user?.id)
                 .map((u) => (
                   <option key={u._id} value={u._id}>
-                    {u.full_name} ({u.email})
+                    {u.full_name} ({u.email || u.phone})
                   </option>
                 ))}
             </select>
@@ -503,7 +513,6 @@ export function NotificationsPage(): ReactElement {
             </button>
           </form>
 
-          {/* Email externe : désormais visible pour TOUS les utilisateurs */}
           <form
             onSubmit={(e) => void sendExternal(e)}
             className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3"
@@ -537,7 +546,8 @@ export function NotificationsPage(): ReactElement {
               <Send size={14} /> Envoyer par email
             </button>
             <p className="text-xs text-slate-500">
-              Vous pouvez envoyer à n'importe quelle adresse email (même inconnue de NABD). Le message est toujours enregistré dans la Boîte.
+              Vous pouvez envoyer à n'importe quelle adresse email (même inconnue de NABD).
+              Le message est toujours enregistré dans la Boîte.
             </p>
           </form>
         </div>

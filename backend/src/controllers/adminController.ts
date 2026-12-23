@@ -250,10 +250,21 @@ export async function auditLogs(_req: Request, res: Response) {
 }
 
 export async function notifications(req: Request, res: Response) {
+  const user = req.user!;
   const rows = await col('notifications')
-    .find({ $or: [{ role_code: req.user!.role }, { role_code: null }, { user_id: req.user!.id }] })
+    .find({
+      $or: [{ user_id: user.id }, { role_code: user.role }, { role_code: null }],
+    })
     .sort({ created_at: -1 })
     .limit(100)
     .toArray();
-  res.json({ data: rows });
+
+  const unread = rows.filter((n) => !n.is_read).length;
+
+  const unreadMessages = await col('messages').countDocuments({
+    read: false,
+    $or: [{ to_user_id: user.id }, { to: user.email }],
+  });
+
+  res.json({ data: rows, unread_notifications: unread, unread_messages: unreadMessages });
 }

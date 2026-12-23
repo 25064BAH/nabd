@@ -6,6 +6,7 @@ import {
   UserCog, Building2, BarChart3, Bell, Shield, LogOut, Menu, X,
   type LucideIcon,
 } from 'lucide-react';
+import { api } from '../services/api';
 import { currentUser, hasPermission, logout } from '../services/auth';
 import { getCurrentLanguage } from '../utils/language';
 
@@ -26,7 +27,7 @@ const ITEMS: NavItem[] = [
   { to: '/staff', key: 'staff', icon: UserCog, perm: 'admin.manage' },
   { to: '/departments', key: 'departments', icon: Building2, perm: 'departments.manage' },
   { to: '/reports', key: 'reports', icon: BarChart3, perm: 'reports.view' },
-  { to: '/notifications', key: 'notifications', icon: Bell, perm: 'dashboard.view' },
+  { to: '/notifications', key: 'messages', icon: Bell, perm: 'dashboard.view' },
   { to: '/admin', key: 'admin', icon: Shield, perm: 'admin.manage' },
 ];
 
@@ -37,6 +38,7 @@ export function NavFab(): ReactElement {
   const isRtl = getCurrentLanguage() === 'ar';
 
   const [open, setOpen] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -45,6 +47,22 @@ export function NavFab(): ReactElement {
     };
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  // Charger le compteur de messages non lus
+  useEffect(() => {
+    let active = true;
+    const loadCount = async () => {
+      try {
+        const res = await api.get<{ unread_messages?: number }>('/notifications');
+        if (active) setUnreadMessages(res.data.unread_messages ?? 0);
+      } catch {
+        /* ignore */
+      }
+    };
+    void loadCount();
+    const interval = setInterval(loadCount, 30_000);
+    return () => { active = false; clearInterval(interval); };
   }, []);
 
   const doLogout = async (): Promise<void> => {
@@ -77,7 +95,12 @@ export function NavFab(): ReactElement {
                 }
               >
                 <Icon size={18} />
-                <span>{t(`nav.${key}`)}</span>
+                <span className="flex-1">{t(`nav.${key}`)}</span>
+                {key === 'messages' && unreadMessages > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-nabd-red text-white text-[10px] font-bold">
+                    {unreadMessages}
+                  </span>
+                )}
               </NavLink>
             ))}
             <button
@@ -94,9 +117,14 @@ export function NavFab(): ReactElement {
         onClick={() => setOpen((o) => !o)}
         aria-label="Navigation"
         title="Menu"
-        className="ms-auto flex items-center justify-center w-14 h-14 rounded-full bg-nabd-green hover:bg-nabd-greenDark text-white shadow-xl transition active:scale-95"
+        className="relative ms-auto flex items-center justify-center w-14 h-14 rounded-full bg-nabd-green hover:bg-nabd-greenDark text-white shadow-xl transition active:scale-95"
       >
         {open ? <X size={24} /> : <Menu size={24} />}
+        {!open && unreadMessages > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-nabd-red text-white text-[11px] font-bold flex items-center justify-center">
+            {unreadMessages}
+          </span>
+        )}
       </button>
     </div>
   );
