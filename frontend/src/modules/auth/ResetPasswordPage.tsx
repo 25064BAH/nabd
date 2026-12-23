@@ -67,9 +67,7 @@ export function ResetPasswordPage(): ReactElement {
             placeholder="Confirmer le mot de passe"
             className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
           />
-          {error && (
-            <div className="text-sm text-nabd-red bg-nabd-red/10 p-2 rounded">{error}</div>
-          )}
+          {error && <div className="text-sm text-nabd-red bg-nabd-red/10 p-2 rounded">{error}</div>}
           <button
             type="submit"
             disabled={loading || !token}

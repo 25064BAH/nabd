@@ -25,13 +25,16 @@ export function ForgotPasswordPage(): ReactElement {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-xl p-8">
-        <div className="flex justify-center mb-6"><Logo size={84} withText /></div>
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-xl p-8 border border-slate-200 dark:border-slate-800">
+        <div className="flex justify-center mb-6">
+          <Logo size={84} withText />
+        </div>
         <h1 className="text-xl font-bold text-center mb-4">Mot de passe oublié</h1>
 
         {sent ? (
           <p className="text-center text-sm text-nabd-green">
-            Si l'identifiant existe et possède un email, un lien a été envoyé. Sinon contactez l'administrateur.
+            Si l'identifiant existe et possède un email, un lien a été envoyé.
+            Sinon contactez l'administrateur.
           </p>
         ) : (
           <form onSubmit={onSubmit} className="space-y-4">
@@ -44,7 +47,11 @@ export function ForgotPasswordPage(): ReactElement {
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
             />
             {error && <div className="text-sm text-nabd-red">{error}</div>}
-            <button type="submit" disabled={loading} className="w-full py-2.5 rounded-lg bg-nabd-green text-white disabled:opacity-60">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 rounded-lg bg-nabd-green text-white disabled:opacity-60"
+            >
               {loading ? 'Envoi...' : 'Envoyer'}
             </button>
           </form>

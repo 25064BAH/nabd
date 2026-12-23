@@ -2,20 +2,8 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  LayoutDashboard,
-  Users,
-  Stethoscope,
-  FileText,
-  Pill,
-  Warehouse,
-  UserCog,
-  Building2,
-  BarChart3,
-  Bell,
-  Shield,
-  LogOut,
-  Menu,
-  X,
+  LayoutDashboard, Users, Stethoscope, FileText, Pill, Warehouse,
+  UserCog, Building2, BarChart3, Bell, Shield, LogOut, Menu, X,
   type LucideIcon,
 } from 'lucide-react';
 import { currentUser, hasPermission, logout } from '../services/auth';
@@ -68,10 +56,7 @@ export function NavFab(): ReactElement {
   const visible = ITEMS.filter((i) => hasPermission(i.perm));
 
   return (
-    <div
-      ref={ref}
-      className={`fixed bottom-6 z-[70] ${isRtl ? 'left-6' : 'right-6'} print:hidden`}
-    >
+    <div ref={ref} className={`fixed bottom-6 z-[70] ${isRtl ? 'left-6' : 'right-6'} print:hidden`}>
       {open && (
         <div className="mb-3 w-64 max-h-[70vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-2">
           <div className="px-3 py-2 text-xs text-slate-500 border-b border-slate-200 dark:border-slate-700 mb-1 break-all">

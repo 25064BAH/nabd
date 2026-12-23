@@ -69,7 +69,6 @@ export function Layout(): ReactElement {
         <Outlet />
       </main>
 
-      {/* FAB navigation (séparé dans NavFab) */}
       <NavFab />
     </div>
   );
