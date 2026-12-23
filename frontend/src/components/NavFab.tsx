@@ -2,20 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  LayoutDashboard,
-  Users,
-  Stethoscope,
-  FileText,
-  Pill,
-  Warehouse,
-  UserCog,
-  Building2,
-  BarChart3,
-  Bell,
-  Shield,
-  LogOut,
-  Menu,
-  X,
+  LayoutDashboard, Users, Stethoscope, FileText, Pill, Warehouse,
+  UserCog, Building2, BarChart3, Bell, Shield, LogOut, Menu, X,
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../services/api';
@@ -77,7 +65,6 @@ export function NavFab(): ReactElement {
     return () => clearInterval(interval);
   }, [refreshCount]);
 
-  // Temps réel : mise à jour du compteur dès qu'un événement arrive
   useRealtime(() => {
     void refreshCount();
   });

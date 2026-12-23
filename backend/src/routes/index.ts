@@ -13,8 +13,8 @@ import * as admin from '../controllers/adminController';
 import * as reports from '../controllers/reportsController';
 import * as messages from '../controllers/messagesController';
 import * as realtime from '../controllers/realtimeController';
+
 import { authenticate, requirePermission } from '../middleware/auth';
-import * as push from '../controllers/pushController';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -23,14 +23,13 @@ const upload = multer({
 
 const r = Router();
 
-/* Routes publiques — AVANT authenticate */
+/* Routes publiques */
 r.post('/auth/login', auth.login);
 r.post('/auth/refresh', auth.refresh);
 r.post('/auth/logout', auth.logout);
 r.post('/auth/forgot-password', password.forgotPassword);
 r.post('/auth/reset-password', password.resetPassword);
 
-/* Auth obligatoire */
 r.use(authenticate);
 
 r.get('/auth/me', auth.me);
@@ -50,11 +49,7 @@ r.put('/consultations/:id', requirePermission('consultations.write'), consultati
 r.get('/prescriptions', requirePermission('prescriptions.read'), prescriptions.list);
 r.get('/prescriptions/:id', requirePermission('prescriptions.read'), prescriptions.get);
 r.post('/prescriptions', requirePermission('prescriptions.write'), prescriptions.create);
-r.patch(
-  '/prescriptions/:id/status',
-  requirePermission('prescriptions.read'),
-  prescriptions.updateStatus
-);
+r.patch('/prescriptions/:id/status', requirePermission('prescriptions.read'), prescriptions.updateStatus);
 
 r.get('/pharmacy/medications', requirePermission('pharmacy.read'), pharmacy.listMedications);
 r.post('/pharmacy/medications', requirePermission('medications.write'), pharmacy.createMedication);
@@ -71,19 +66,10 @@ r.get('/reports/:type', requirePermission('reports.view'), reports.report);
 
 r.get('/admin/users', requirePermission('admin.manage'), admin.listUsers);
 r.post('/admin/users', requirePermission('admin.manage'), admin.createUser);
-r.post(
-  '/admin/users/import',
-  requirePermission('admin.manage'),
-  upload.single('file'),
-  admin.importUsers
-);
+r.post('/admin/users/import', requirePermission('admin.manage'), upload.single('file'), admin.importUsers);
 r.delete('/admin/users/:id', requirePermission('admin.manage'), admin.deleteUser);
 r.post('/admin/users/:id/toggle', requirePermission('admin.manage'), admin.toggleUser);
-r.post(
-  '/admin/users/:id/resend-activation',
-  requirePermission('admin.manage'),
-  admin.resendActivation
-);
+r.post('/admin/users/:id/resend-activation', requirePermission('admin.manage'), admin.resendActivation);
 
 r.get('/admin/departments', admin.listDepartments);
 r.post('/admin/departments', requirePermission('departments.manage'), admin.createDepartment);
@@ -94,7 +80,7 @@ r.post('/notifications/read-all', messages.markAllNotificationsRead);
 r.delete('/notifications/clear-read', messages.clearReadNotifications);
 r.delete('/notifications/:id', messages.deleteNotification);
 
-/* Messagerie */
+r.get('/messages/stream', realtime.stream);
 r.get('/messages', messages.listMessages);
 r.get('/messages/threads', messages.listThreads);
 r.get('/messages/threads/:threadId', messages.getThread);
@@ -109,10 +95,4 @@ r.patch('/messages/:id/read', messages.markRead);
 r.delete('/messages/:id', messages.deleteMessage);
 r.get('/messages/users', messages.listUsersForMessaging);
 
-
-r.get('/messages/stream', realtime.stream);
-
-
-r.post('/push/subscribe', push.subscribe);
-r.post('/push/unsubscribe', push.unsubscribe);
 export default r;

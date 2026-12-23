@@ -8,6 +8,8 @@ import { errorHandler } from './middleware/error';
 import { connectMongo } from './config/db';
 
 const app = express();
+
+// ✅ OBLIGATOIRE SUR VERCEL
 app.set('trust proxy', 1);
 
 app.use(helmet());

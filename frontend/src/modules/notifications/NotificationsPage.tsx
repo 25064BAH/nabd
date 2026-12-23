@@ -9,7 +9,6 @@ import { formatDateTime } from '../../utils/format';
 import { currentUser } from '../../services/auth';
 import { Logo } from '../../components/Logo';
 import { useRealtime } from '../../hooks/useRealtime';
-import { usePush } from '../../hooks/usePush';
 
 interface NotificationItem {
   _id: string;
@@ -55,7 +54,6 @@ type Tab = 'notifications' | 'inbox' | 'compose';
 export function NotificationsPage(): ReactElement {
   const { t } = useTranslation();
   const user = currentUser();
-  const push = usePush();
 
   const [tab, setTab] = useState<Tab>('notifications');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -119,7 +117,6 @@ export function NotificationsPage(): ReactElement {
     [loadThreads, t]
   );
 
-  // SSE (app ouverte) : recharge sans refresh
   useRealtime((e) => {
     if (e.kind === 'notification') {
       void loadNotifications();
@@ -347,22 +344,6 @@ export function NotificationsPage(): ReactElement {
         </button>
       </div>
 
-      {/* Activer notifications push */}
-      {push.supported && !push.subscribed && (
-        <div className="flex items-center justify-between gap-3 bg-nabd-green/10 border border-nabd-green/30 rounded-lg p-3">
-          <div className="text-sm text-slate-700 dark:text-slate-300">
-            Activez les <strong>notifications push</strong> pour recevoir les messages même app fermée
-            ou téléphone verrouillé.
-          </div>
-          <button
-            onClick={() => void push.enable()}
-            className="shrink-0 px-3 py-1.5 rounded-lg bg-nabd-green text-white text-sm"
-          >
-            🔔 Activer
-          </button>
-        </div>
-      )}
-
       <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800">
         <button
           onClick={() => setTab('notifications')}
@@ -407,7 +388,6 @@ export function NotificationsPage(): ReactElement {
         </div>
       )}
 
-      {/* Onglet Notifications */}
       {tab === 'notifications' && (
         <div className="space-y-3">
           <div className="flex justify-end gap-2">
@@ -494,7 +474,6 @@ export function NotificationsPage(): ReactElement {
         </div>
       )}
 
-      {/* Onglet Boîte */}
       {tab === 'inbox' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden lg:col-span-1 flex flex-col">
@@ -630,7 +609,6 @@ export function NotificationsPage(): ReactElement {
         </div>
       )}
 
-      {/* Onglet Compose */}
       {tab === 'compose' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <form

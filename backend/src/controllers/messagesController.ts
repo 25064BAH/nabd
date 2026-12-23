@@ -5,7 +5,6 @@ import { sendMail, fetchIncomingEmails, verifySmtp } from '../services/mailServi
 import { isValidEmailSyntax } from '../utils/emailValidator';
 import { audit } from '../utils/audit';
 import { pushToUser } from './realtimeController';
-import { sendPushToUser } from './pushController';
 
 async function notifyNewMessage(opts: {
   type: 'internal_message' | 'external_email' | 'message_reply' | 'email_received';
@@ -28,24 +27,10 @@ async function notifyNewMessage(opts: {
   };
   await col('notifications').insertOne(notification);
 
-  // SSE (app ouverte)
   pushToUser(opts.toUserId ?? null, opts.roleCode ?? null, {
     kind: 'notification',
     notification,
   });
-
-  // Web Push (app fermée / téléphone verrouillé)
-  if (opts.toUserId) {
-    try {
-      await sendPushToUser(opts.toUserId, {
-        title: opts.title,
-        body: opts.body,
-        url: '/notifications',
-      });
-    } catch (e) {
-      console.warn('[push] failed', e);
-    }
-  }
 }
 
 export async function testSmtp(_req: Request, res: Response) {
