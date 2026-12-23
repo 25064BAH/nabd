@@ -22,38 +22,30 @@ const upload = multer({
 
 const r = Router();
 
-/* ============================================================
- *  ROUTES PUBLIQUES — AVANT authenticate
- * ============================================================ */
+/* Routes publiques — AVANT authenticate */
 r.post('/auth/login', auth.login);
 r.post('/auth/refresh', auth.refresh);
 r.post('/auth/logout', auth.logout);
 r.post('/auth/forgot-password', password.forgotPassword);
 r.post('/auth/reset-password', password.resetPassword);
 
-/* ============================================================
- *  Middleware d'authentification : tout ce qui suit est protégé
- * ============================================================ */
+/* Auth obligatoire */
 r.use(authenticate);
 
 r.get('/auth/me', auth.me);
 
-/* -------------------- Dashboard -------------------- */
 r.get('/dashboard/stats', requirePermission('dashboard.view'), dashboard.stats);
 
-/* -------------------- Patients -------------------- */
 r.get('/patients', requirePermission('patients.read'), patients.list);
 r.get('/patients/:id', requirePermission('patients.read'), patients.get);
 r.post('/patients', requirePermission('patients.write'), patients.create);
 r.put('/patients/:id', requirePermission('patients.write'), patients.update);
 r.delete('/patients/:id', requirePermission('patients.write'), patients.archive);
 
-/* -------------------- Consultations -------------------- */
 r.get('/consultations', requirePermission('consultations.read'), consultations.list);
 r.post('/consultations', requirePermission('consultations.write'), consultations.create);
 r.put('/consultations/:id', requirePermission('consultations.write'), consultations.update);
 
-/* -------------------- Ordonnances -------------------- */
 r.get('/prescriptions', requirePermission('prescriptions.read'), prescriptions.list);
 r.get('/prescriptions/:id', requirePermission('prescriptions.read'), prescriptions.get);
 r.post('/prescriptions', requirePermission('prescriptions.write'), prescriptions.create);
@@ -63,7 +55,6 @@ r.patch(
   prescriptions.updateStatus
 );
 
-/* -------------------- Pharmacie -------------------- */
 r.get('/pharmacy/medications', requirePermission('pharmacy.read'), pharmacy.listMedications);
 r.post('/pharmacy/medications', requirePermission('medications.write'), pharmacy.createMedication);
 r.get('/pharmacy/levels', requirePermission('pharmacy.read'), pharmacy.levels);
@@ -72,14 +63,11 @@ r.get('/pharmacy/alerts', requirePermission('pharmacy.read'), pharmacy.alerts);
 r.post('/pharmacy/stock-in', requirePermission('pharmacy.in'), pharmacy.stockInHandler);
 r.post('/pharmacy/stock-out', requirePermission('pharmacy.out'), pharmacy.stockOutHandler);
 
-/* -------------------- Synchronisation -------------------- */
 r.post('/sync/push', sync.push);
 r.get('/sync/pull', sync.pull);
 
-/* -------------------- Rapports -------------------- */
 r.get('/reports/:type', requirePermission('reports.view'), reports.report);
 
-/* -------------------- Administration -------------------- */
 r.get('/admin/users', requirePermission('admin.manage'), admin.listUsers);
 r.post('/admin/users', requirePermission('admin.manage'), admin.createUser);
 r.post(
@@ -101,20 +89,23 @@ r.post('/admin/departments', requirePermission('departments.manage'), admin.crea
 r.get('/admin/audit', requirePermission('admin.manage'), admin.auditLogs);
 
 r.get('/notifications', admin.notifications);
+r.post('/notifications/read-all', messages.markAllNotificationsRead);
+r.delete('/notifications/clear-read', messages.clearReadNotifications);
+r.delete('/notifications/:id', messages.deleteNotification);
 
-/* -------------------- Messagerie -------------------- */
+/* Messagerie */
 r.get('/messages', messages.listMessages);
 r.get('/messages/threads', messages.listThreads);
 r.get('/messages/threads/:threadId', messages.getThread);
 r.delete('/messages/threads/:threadId', messages.deleteThread);
+r.post('/messages/threads/:threadId/read', messages.markThreadRead);
 r.post('/messages/send', messages.sendInternalMessage);
 r.post('/messages/threads/:thread_id/reply', messages.replyMessage);
 r.post('/messages/email/send', messages.sendExternalEmail);
 r.post('/messages/pull-imap', messages.pullIncomingEmails);
 r.get('/messages/test-smtp', messages.testSmtp);
 r.patch('/messages/:id/read', messages.markRead);
+r.delete('/messages/:id', messages.deleteMessage);
 r.get('/messages/users', messages.listUsersForMessaging);
-
-r.post('/messages/threads/:threadId/read', messages.markThreadRead);
 
 export default r;

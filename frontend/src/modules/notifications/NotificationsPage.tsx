@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bell, Inbox, Send, Reply, RefreshCw, Mail, CheckCircle2, Trash2 } from 'lucide-react';
+import {
+  Bell, Inbox, Send, Reply, RefreshCw, Mail, CheckCircle2,
+  Trash2, CheckCheck, X,
+} from 'lucide-react';
 import { api } from '../../services/api';
 import { formatDateTime } from '../../utils/format';
 import { currentUser } from '../../services/auth';
+import { Logo } from '../../components/Logo';
 
 interface NotificationItem {
   _id: string;
@@ -11,6 +15,7 @@ interface NotificationItem {
   body?: string | null;
   type: string;
   is_read: boolean;
+  from_user_id?: string | null;
   created_at: string;
 }
 
@@ -24,7 +29,6 @@ interface MessageItem {
   body: string;
   read: boolean;
   email_sent?: boolean;
-  error?: string | null;
   created_at: string;
 }
 
@@ -135,6 +139,52 @@ export function NotificationsPage(): ReactElement {
       }
       await loadThreads();
       flashSuccess('Conversation supprimée.');
+    } catch (err: any) {
+      handleApiError(err);
+    }
+  };
+
+  const deleteOneMessage = async (msgId: string): Promise<void> => {
+    if (!window.confirm('Supprimer ce message ?')) return;
+    setError('');
+    try {
+      await api.delete(`/messages/${msgId}`);
+      setActiveThread((prev) => prev.filter((m) => m._id !== msgId));
+      await loadThreads();
+      flashSuccess('Message supprimé.');
+    } catch (err: any) {
+      handleApiError(err);
+    }
+  };
+
+  const deleteNotification = async (id: string): Promise<void> => {
+    setError('');
+    try {
+      await api.delete(`/notifications/${id}`);
+      setNotifications((prev) => prev.filter((n) => n._id !== id));
+    } catch (err: any) {
+      handleApiError(err);
+    }
+  };
+
+  const markAllRead = async (): Promise<void> => {
+    setError('');
+    try {
+      await api.post('/notifications/read-all');
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      flashSuccess('Toutes les notifications sont lues.');
+    } catch (err: any) {
+      handleApiError(err);
+    }
+  };
+
+  const clearRead = async (): Promise<void> => {
+    if (!window.confirm('Supprimer toutes les notifications lues ?')) return;
+    setError('');
+    try {
+      const r = await api.delete<{ deleted: number }>('/notifications/clear-read');
+      await loadNotifications();
+      flashSuccess(`${r.data.deleted ?? 0} notification(s) supprimée(s).`);
     } catch (err: any) {
       handleApiError(err);
     }
@@ -262,6 +312,8 @@ export function NotificationsPage(): ReactElement {
     }
   };
 
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -284,6 +336,11 @@ export function NotificationsPage(): ReactElement {
           }`}
         >
           <Bell size={16} /> Notifications
+          {unreadCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-nabd-red text-white text-[10px] font-bold">
+              {unreadCount}
+            </span>
+          )}
         </button>
         <button
           onClick={() => setTab('inbox')}
@@ -316,20 +373,85 @@ export function NotificationsPage(): ReactElement {
       )}
 
       {tab === 'notifications' && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800">
+        <div className="space-y-3">
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => void markAllRead()}
+              disabled={unreadCount === 0}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs disabled:opacity-40"
+            >
+              <CheckCheck size={14} /> Tout marquer lu
+            </button>
+            <button
+              onClick={() => void clearRead()}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs"
+            >
+              <Trash2 size={14} /> Supprimer les lues
+            </button>
+          </div>
+
           {notifications.length === 0 && (
-            <div className="p-8 text-center text-slate-500">{t('common.no_data')}</div>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-500">
+              {t('common.no_data')}
+            </div>
           )}
+
           {notifications.map((n) => (
-            <div key={n._id} className="p-4 flex items-start gap-3">
-              <div className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.is_read ? 'bg-slate-300' : 'bg-nabd-green'}`} />
-              <div className="flex-1">
-                <div className="flex justify-between items-start gap-2">
-                  <div className="font-medium">{n.title}</div>
-                  <div className="text-xs text-slate-500 shrink-0">{formatDateTime(n.created_at)}</div>
+            <div
+              key={n._id}
+              className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm"
+            >
+              <svg
+                className="absolute top-0 left-0 w-full h-12 opacity-25 pointer-events-none"
+                viewBox="0 0 1440 100"
+                preserveAspectRatio="none"
+              >
+                <path
+                  fill={n.is_read ? '#94a3b8' : '#0FA968'}
+                  d="M0,32L80,48C160,64,320,96,480,90.7C640,85,800,43,960,42.7C1120,43,1280,85,1360,106.7L1440,128L1440,0L1360,0C1280,0,1120,0,960,0C800,0,640,0,480,0C320,0,160,0,80,0L0,0Z"
+                />
+              </svg>
+
+              <div className="relative p-4 flex items-start gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
+                  <Logo size={28} />
                 </div>
-                {n.body && <div className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">{n.body}</div>}
-                <div className="text-xs mt-1 text-nabd-green font-medium">{n.type}</div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-semibold text-sm break-all">{n.title}</div>
+                    <div className="text-[11px] text-slate-500 shrink-0">
+                      {formatDateTime(n.created_at)}
+                    </div>
+                  </div>
+
+                  {n.body && (
+                    <div className="text-sm text-slate-600 dark:text-slate-400 mt-0.5 break-all">
+                      {n.body}
+                    </div>
+                  )}
+
+                  <div className="mt-2 flex items-center gap-2 text-[11px]">
+                    <span
+                      className={`px-2 py-0.5 rounded-full ${
+                        n.is_read
+                          ? 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                          : 'bg-nabd-green/10 text-nabd-green font-medium'
+                      }`}
+                    >
+                      {n.type}
+                    </span>
+                    {!n.is_read && <span className="text-nabd-green">● non lue</span>}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => void deleteNotification(n._id)}
+                  title="Supprimer la notification"
+                  className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-nabd-red hover:bg-nabd-red/10 transition"
+                >
+                  <X size={16} />
+                </button>
               </div>
             </div>
           ))}
@@ -353,10 +475,7 @@ export function NotificationsPage(): ReactElement {
                     activeThreadId === th._id ? 'bg-nabd-green/10 border-s-2 border-nabd-green' : ''
                   }`}
                 >
-                  <button
-                    onClick={() => void openThread(th._id)}
-                    className="flex-1 text-start min-w-0"
-                  >
+                  <button onClick={() => void openThread(th._id)} className="flex-1 text-start min-w-0">
                     <div className="flex justify-between items-start gap-2">
                       <div className="font-medium text-sm truncate">{th.subject}</div>
                       <div className="text-[10px] text-slate-500 shrink-0">{formatDateTime(th.last_at)}</div>
@@ -411,9 +530,9 @@ export function NotificationsPage(): ReactElement {
                   {activeThread.map((m) => {
                     const isMe = m.from === user?.email;
                     return (
-                      <div key={m._id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+                      <div key={m._id} className={`flex ${isMe ? 'justify-end' : 'justify-start'} group`}>
                         <div
-                          className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+                          className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm relative ${
                             isMe
                               ? 'bg-nabd-green text-white rounded-br-sm'
                               : 'bg-slate-100 dark:bg-slate-800 rounded-bl-sm'
@@ -432,6 +551,14 @@ export function NotificationsPage(): ReactElement {
                             )}
                           </div>
                           <div className="whitespace-pre-wrap">{m.body}</div>
+
+                          <button
+                            onClick={() => void deleteOneMessage(m._id)}
+                            title="Supprimer ce message"
+                            className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow flex items-center justify-center text-slate-400 hover:text-nabd-red opacity-0 group-hover:opacity-100 transition"
+                          >
+                            <X size={12} />
+                          </button>
                         </div>
                       </div>
                     );
@@ -547,7 +674,6 @@ export function NotificationsPage(): ReactElement {
             </button>
             <p className="text-xs text-slate-500">
               Vous pouvez envoyer à n'importe quelle adresse email (même inconnue de NABD).
-              Le message est toujours enregistré dans la Boîte.
             </p>
           </form>
         </div>
