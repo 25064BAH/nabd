@@ -344,10 +344,10 @@ export function NotificationsPage(): ReactElement {
         </button>
       </div>
 
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex gap-1 sm:gap-2 border-b border-slate-200 dark:border-slate-800">
         <button
           onClick={() => setTab('notifications')}
-          className={`flex items-center gap-2 px-4 py-2 text-sm border-b-2 transition ${
+          className={`flex items-center flex-1 sm:flex-none min-w-0 justify-center text-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 text-xs sm:text-sm border-b-2 transition ${
             tab === 'notifications' ? 'border-nabd-green text-nabd-green' : 'border-transparent text-slate-500'
           }`}
         >
@@ -360,7 +360,7 @@ export function NotificationsPage(): ReactElement {
         </button>
         <button
           onClick={() => setTab('inbox')}
-          className={`flex items-center gap-2 px-4 py-2 text-sm border-b-2 transition ${
+          className={`flex items-center flex-1 sm:flex-none min-w-0 justify-center text-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 text-xs sm:text-sm border-b-2 transition ${
             tab === 'inbox' ? 'border-nabd-green text-nabd-green' : 'border-transparent text-slate-500'
           }`}
         >
@@ -368,7 +368,7 @@ export function NotificationsPage(): ReactElement {
         </button>
         <button
           onClick={() => setTab('compose')}
-          className={`flex items-center gap-2 px-4 py-2 text-sm border-b-2 transition ${
+          className={`flex items-center flex-1 sm:flex-none min-w-0 justify-center text-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 text-xs sm:text-sm border-b-2 transition ${
             tab === 'compose' ? 'border-nabd-green text-nabd-green' : 'border-transparent text-slate-500'
           }`}
         >
@@ -390,7 +390,7 @@ export function NotificationsPage(): ReactElement {
 
       {tab === 'notifications' && (
         <div className="space-y-3">
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <button
               onClick={() => void markAllRead()}
               disabled={unreadCount === 0}
@@ -428,21 +428,21 @@ export function NotificationsPage(): ReactElement {
                 />
               </svg>
 
-              <div className="relative p-4 flex items-start gap-3">
+              <div className="relative p-3 sm:p-4 flex items-start gap-3">
                 <div className="shrink-0 w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
                   <Logo size={28} />
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-semibold text-sm break-all">{n.title}</div>
+                  <div className="flex flex-wrap items-start justify-between gap-x-2">
+                    <div className="font-semibold text-sm break-words min-w-0">{n.title}</div>
                     <div className="text-[11px] text-slate-500 shrink-0">
                       {formatDateTime(n.created_at)}
                     </div>
                   </div>
 
                   {n.body && (
-                    <div className="text-sm text-slate-600 dark:text-slate-400 mt-0.5 break-all">
+                    <div className="text-sm text-slate-600 dark:text-slate-400 mt-0.5 break-words">
                       {n.body}
                     </div>
                   )}
@@ -533,7 +533,7 @@ export function NotificationsPage(): ReactElement {
             {activeThreadId && (
               <>
                 <div className="p-3 border-b border-slate-200 dark:border-slate-800 font-semibold text-sm flex items-center justify-between">
-                  <span>{activeThread[0]?.subject ?? 'Conversation'}</span>
+                  <span className="min-w-0 break-words">{activeThread[0]?.subject ?? 'Conversation'}</span>
                   <button
                     onClick={() => void deleteThread(activeThreadId)}
                     title="Supprimer la conversation"
@@ -548,7 +548,7 @@ export function NotificationsPage(): ReactElement {
                     return (
                       <div key={m._id} className={`flex ${isMe ? 'justify-end' : 'justify-start'} group`}>
                         <div
-                          className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm relative ${
+                          className={`max-w-[85%] min-w-0 break-words rounded-2xl px-4 py-2.5 text-sm relative ${
                             isMe
                               ? 'bg-nabd-green text-white rounded-br-sm'
                               : 'bg-slate-100 dark:bg-slate-800 rounded-bl-sm'
@@ -571,7 +571,7 @@ export function NotificationsPage(): ReactElement {
                           <button
                             onClick={() => void deleteOneMessage(m._id)}
                             title="Supprimer ce message"
-                            className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow flex items-center justify-center text-slate-400 hover:text-nabd-red opacity-0 group-hover:opacity-100 transition"
+                            className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow flex items-center justify-center text-slate-400 hover:text-nabd-red lg:opacity-0 group-hover:opacity-100 transition"
                           >
                             <X size={12} />
                           </button>
@@ -589,7 +589,7 @@ export function NotificationsPage(): ReactElement {
                     placeholder="Écrire une réponse..."
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-nabd-green"
                   />
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
                       <input type="checkbox" name="send_email" defaultChecked />
                       <Mail size={14} /> Envoyer aussi par email

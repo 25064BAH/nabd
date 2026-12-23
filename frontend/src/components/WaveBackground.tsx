@@ -11,7 +11,7 @@ export function WaveBackground(): ReactElement {
 
       {/* Vague HAUT 1 */}
       <svg
-        className="absolute top-0 left-0 w-[200%] h-40 md:h-56 opacity-40 dark:opacity-25 animate-[waveMove_18s_linear_infinite]"
+        className="absolute top-0 left-0 w-[200%] h-40 md:h-56 opacity-40 dark:opacity-25 animate-[waveMove_13s_linear_infinite]"
         viewBox="0 0 1440 320"
         preserveAspectRatio="none"
         style={{ transform: 'scaleY(-1)' }}
@@ -24,7 +24,7 @@ export function WaveBackground(): ReactElement {
 
       {/* Vague HAUT 2 */}
       <svg
-        className="absolute top-0 left-0 w-[200%] h-32 md:h-44 opacity-30 dark:opacity-20 animate-[waveMoveReverse_24s_linear_infinite]"
+        className="absolute top-0 left-0 w-[200%] h-32 md:h-44 opacity-30 dark:opacity-20 animate-[waveMoveReverse_17s_linear_infinite]"
         viewBox="0 0 1440 320"
         preserveAspectRatio="none"
         style={{ transform: 'scaleY(-1)' }}
@@ -37,7 +37,7 @@ export function WaveBackground(): ReactElement {
 
       {/* Vague BAS 1 */}
       <svg
-        className="absolute -bottom-8 left-0 w-[200%] h-40 md:h-52 opacity-30 dark:opacity-20 animate-[waveMove_22s_linear_infinite]"
+        className="absolute -bottom-8 left-0 w-[200%] h-40 md:h-52 opacity-30 dark:opacity-20 animate-[waveBottomMove_16s_linear_infinite]"
         viewBox="0 0 1440 320"
         preserveAspectRatio="none"
       >
@@ -49,7 +49,7 @@ export function WaveBackground(): ReactElement {
 
       {/* Vague BAS 2 */}
       <svg
-        className="absolute -bottom-12 left-0 w-[200%] h-48 md:h-60 opacity-20 dark:opacity-15 animate-[waveMoveReverse_30s_linear_infinite]"
+        className="absolute -bottom-12 left-0 w-[200%] h-48 md:h-60 opacity-20 dark:opacity-15 animate-[waveBottomMove_21s_linear_infinite_reverse]"
         viewBox="0 0 1440 320"
         preserveAspectRatio="none"
       >

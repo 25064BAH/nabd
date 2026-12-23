@@ -94,7 +94,7 @@ export function ReportsPage(): ReactElement {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">{t('reports.title')}</h1>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap gap-3 items-end">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap gap-3 items-end [&>*]:w-full sm:[&>*]:w-auto [&_input]:w-full [&_select]:w-full">
         <div>
           <label className="block text-xs mb-1">{t('reports.title')}</label>
           <select
@@ -161,7 +161,7 @@ export function ReportsPage(): ReactElement {
 
       {data.length > 0 && (
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="table-cards w-full text-sm">
             <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
               <tr>
                 {headers.map((h) => (
@@ -175,7 +175,7 @@ export function ReportsPage(): ReactElement {
               {data.map((r, i) => (
                 <tr key={i} className="border-t border-slate-100 dark:border-slate-800">
                   {headers.map((h) => (
-                    <td key={h} className="p-3">
+                    <td key={h} data-label={h} className="p-3">
                       {String(r[h] ?? '')}
                     </td>
                   ))}

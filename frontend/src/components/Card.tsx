@@ -6,11 +6,11 @@ export function Card({ title, value, icon: Icon, color = 'green' }: { title: str
     blue: 'bg-blue-500/10 text-blue-600',
   };
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 flex items-center gap-3">
-      {Icon && <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colors[color]}`}><Icon size={20} /></div>}
-      <div>
-        <div className="text-xs text-slate-500 dark:text-slate-400">{title}</div>
-        <div className="text-2xl font-bold">{value}</div>
+    <div className="bg-white dark:bg-slate-900 rounded-xl min-w-0 p-3 sm:p-4 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col items-start sm:flex-row sm:items-center gap-2 sm:gap-3">
+      {Icon && <div className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${colors[color]}`}><Icon size={20} /></div>}
+      <div className="min-w-0 w-full">
+        <div className="text-xs leading-snug break-words hyphens-auto text-slate-500 dark:text-slate-400">{title}</div>
+        <div className="text-xl sm:text-2xl font-bold break-words">{value}</div>
       </div>
     </div>
   );

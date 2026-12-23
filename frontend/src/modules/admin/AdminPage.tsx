@@ -271,11 +271,11 @@ export function AdminPage(): ReactElement {
 
       {/* Tableau des utilisateurs */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="table-cards w-full text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
             <tr>
               <th className="text-start p-3">{t('admin.full_name')}</th>
-              <th className="text-start p-3 min-w-[260px]">Email / Téléphone</th>
+              <th className="text-start p-3 sm:min-w-[260px]">Email / Téléphone</th>
               <th className="text-start p-3">{t('admin.role')}</th>
               <th className="text-start p-3">Statut</th>
               <th className="text-start p-3">{t('common.actions')}</th>
@@ -284,15 +284,15 @@ export function AdminPage(): ReactElement {
           <tbody>
             {users.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-slate-500">
+                <td colSpan={5} data-label="" className="p-6 text-center text-slate-500">
                   {loading ? t('common.loading') : t('common.no_data')}
                 </td>
               </tr>
             )}
             {users.map((u) => (
               <tr key={u._id} className="border-t border-slate-100 dark:border-slate-800">
-                <td className="p-3 font-medium">{u.full_name}</td>
-                <td className="p-3 align-top">
+                <td data-label={t('admin.full_name')} className="p-3 font-medium">{u.full_name}</td>
+                <td data-label="Contact" className="p-3 align-top"><div className="min-w-0">
                   {u.email && (
                     <div className="text-sm break-all max-w-[320px] whitespace-normal">📧 {u.email}</div>
                   )}
@@ -302,20 +302,20 @@ export function AdminPage(): ReactElement {
                     </div>
                   )}
                   {!u.email && !u.phone && <div className="text-slate-400">—</div>}
-                </td>
-                <td className="p-3">
+                </div></td>
+                <td data-label={t('admin.role')} className="p-3">
                   <span className="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
                     {u.role}
                   </span>
                 </td>
-                <td className="p-3">
+                <td data-label="Statut" className="p-3">
                   {u.is_active ? (
                     <span className="text-nabd-green text-xs">{t('admin.active')}</span>
                   ) : (
                     <span className="text-nabd-red text-xs">{t('admin.inactive')}</span>
                   )}
                 </td>
-                <td className="p-3">
+                <td data-label={t('common.actions')} className="p-3">
                   <div className="flex items-center gap-3 whitespace-nowrap">
                     <button
                       onClick={() => void resendActivation(u)}
@@ -343,8 +343,8 @@ export function AdminPage(): ReactElement {
       {/* Journal d'audit */}
       <div>
         <h2 className="text-lg font-bold mb-2">{t('admin.audit')}</h2>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-96 overflow-y-auto">
-          <table className="w-full text-xs">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-h-96 overflow-auto">
+          <table className="table-cards w-full text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
               <tr>
                 <th className="text-start p-2">{t('prescriptions.date')}</th>
@@ -356,10 +356,10 @@ export function AdminPage(): ReactElement {
             <tbody>
               {logs.map((l) => (
                 <tr key={l._id} className="border-t border-slate-100 dark:border-slate-800">
-                  <td className="p-2">{formatDateTime(l.created_at)}</td>
-                  <td className="p-2">{l.full_name ?? '—'}</td>
-                  <td className="p-2 font-mono">{l.action}</td>
-                  <td className="p-2">{l.entity}</td>
+                  <td data-label={t('prescriptions.date')} className="p-2">{formatDateTime(l.created_at)}</td>
+                  <td data-label="Utilisateur" className="p-2">{l.full_name ?? '—'}</td>
+                  <td data-label="Action" className="p-2 font-mono">{l.action}</td>
+                  <td data-label="Entité" className="p-2">{l.entity}</td>
                 </tr>
               ))}
             </tbody>

@@ -25,27 +25,27 @@ export function Layout(): ReactElement {
       <WaveBackground />
 
       <header className="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between px-4 py-3">
+        <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-3">
           <Logo size={36} withText />
 
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-1.5 text-xs sm:text-sm min-w-0 flex-wrap justify-center">
             {sync.online ? (
               <Wifi size={16} className="text-nabd-green" />
             ) : (
               <WifiOff size={16} className="text-nabd-red" />
             )}
-            <span className={sync.online ? 'text-nabd-green' : 'text-nabd-red'}>
+            <span className={`sr-only sm:not-sr-only ${sync.online ? 'text-nabd-green' : 'text-nabd-red'}`}>
               {sync.online ? t('app.online') : t('app.offline')}
             </span>
             {sync.pending > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs">
-                {sync.pending} {t('app.pending_sync')}
+                {sync.pending} <span className="sr-only sm:not-sr-only">{t('app.pending_sync')}</span>
               </span>
             )}
             {sync.syncing && <RefreshCw size={14} className="animate-spin" />}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
             <button
               onClick={() => void syncEngine.flush()}
               title="Synchroniser"
@@ -65,7 +65,7 @@ export function Layout(): ReactElement {
         </div>
       </header>
 
-      <main className="flex-1 p-4 md:p-6 overflow-x-hidden relative z-10 pb-28">
+      <main className="flex-1 min-w-0 p-3 sm:p-4 md:p-6 overflow-x-hidden relative z-10 pb-28">
         <Outlet />
       </main>
 

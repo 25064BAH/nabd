@@ -75,3 +75,29 @@ textarea {
   25% { transform: translateX(-4px); }
   75% { transform: translateX(4px); }
 }
+/* ===== Habillage moderne ===== */
+h1 { letter-spacing: -0.025em; }
+main .rounded-xl.border {
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 12px 32px -16px rgb(15 23 42 / .18);
+}
+main button.rounded-lg, main input:not([type='checkbox']), main select, main textarea { border-radius: .75rem; }
+button { transition: background-color .15s, color .15s, transform .1s; }
+button:active:not(:disabled) { transform: scale(.97); }
+:focus-visible { outline: 2px solid var(--nabd-green); outline-offset: 2px; }
+
+/* ===== Téléphone ===== */
+@media (max-width: 639px) {
+  input:not([type='checkbox']), select, textarea { font-size: 16px; max-width: 100%; min-width: 0; }
+  input[type='file'] { width: 100%; }
+  main h1, main h2, main h3 { overflow-wrap: anywhere; }
+
+  /* Les tableaux deviennent des fiches : plus rien n'est coupé à droite */
+  .table-cards, .table-cards tbody, .table-cards tr { display: block; width: 100%; }
+  .table-cards thead { display: none; }
+  .table-cards tr { padding: .5rem 0; }
+  .table-cards td { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem .75rem; text-align: end; overflow-wrap: anywhere; }
+  .table-cards td::before { content: attr(data-label); flex: 0 0 35%; text-align: start; color: #64748b; font-weight: 500; }
+  .table-cards td[data-label=""] { justify-content: center; }
+  .table-cards td[data-label=""]::before { display: none; }
+}

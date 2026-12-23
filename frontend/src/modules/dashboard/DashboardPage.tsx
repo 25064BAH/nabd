@@ -20,7 +20,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t('nav.dashboard')}</h1>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 [&>*]:min-w-0 [&>*]:break-words">
         <Card title={t('dashboard.patients')} value={stats.patients} icon={Users} />
         <Card title={t('dashboard.consultations')} value={stats.consultations} icon={Stethoscope} />
         <Card title={t('dashboard.today')} value={stats.consultations_today} icon={Clock} />
@@ -32,7 +32,7 @@ export function DashboardPage() {
         <Card title={t('dashboard.active_users')} value={stats.active_users} icon={UserCheck} color="green" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 [&>*]:min-w-0">
         <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
           <h3 className="font-semibold mb-3">{t('dashboard.consult_trend')}</h3>
           <ResponsiveContainer width="100%" height={260}>
@@ -64,7 +64,7 @@ export function DashboardPage() {
             <BarChart data={stats.charts.med_consumption} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis type="number" fontSize={10} />
-              <YAxis type="category" dataKey="name" width={160} fontSize={10} />
+              <YAxis type="category" dataKey="name" width={window.innerWidth < 640 ? 100 : 160} fontSize={10} />
               <Tooltip />
               <Bar dataKey="total" fill="#E5254B" radius={[0, 6, 6, 0]} />
             </BarChart>

@@ -78,9 +78,9 @@ export function NavFab(): ReactElement {
   const visible = ITEMS.filter((i) => hasPermission(i.perm));
 
   return (
-    <div ref={ref} className={`fixed bottom-6 z-[70] ${isRtl ? 'left-6' : 'right-6'} print:hidden`}>
+    <div ref={ref} className={`fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-[70] ${isRtl ? 'left-6' : 'right-6'} print:hidden`}>
       {open && (
-        <div className="mb-3 w-64 max-h-[70vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-2">
+        <div className="mb-3 w-64 max-w-[calc(100vw-3rem)] max-h-[65dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl p-2">
           <div className="px-3 py-2 text-xs text-slate-500 border-b border-slate-200 dark:border-slate-700 mb-1 break-all">
             {user?.full_name} · {user?.role}
           </div>
@@ -91,7 +91,7 @@ export function NavFab(): ReactElement {
                 to={to}
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition ${
+                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${
                     isActive
                       ? 'bg-nabd-green text-white shadow-sm'
                       : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'

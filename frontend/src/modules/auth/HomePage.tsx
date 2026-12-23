@@ -60,12 +60,12 @@ export function HomePage(): ReactElement {
       <WaveBackground />
 
       <div className="relative z-10">
-        <header className="flex items-center justify-between px-6 py-4 max-w-6xl mx-auto">
+        <header className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 max-w-6xl mx-auto">
           <Logo size={40} withText />
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <span className={`flex items-center gap-1 text-sm ${online ? 'text-nabd-green' : 'text-nabd-red'}`}>
               {online ? <Wifi size={16} /> : <WifiOff size={16} />}
-              {online ? t('app.online') : t('app.offline')}
+              <span className="sr-only sm:not-sr-only">{online ? t('app.online') : t('app.offline')}</span>
             </span>
 
             <LanguageSwitcher />
@@ -80,12 +80,12 @@ export function HomePage(): ReactElement {
           </div>
         </header>
 
-        <main className="max-w-6xl mx-auto px-6 py-10 space-y-16">
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-12 sm:space-y-16">
           <section className="text-center space-y-4">
             <div className="flex justify-center">
               <Logo size={140} />
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-nabd-green">
+            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-nabd-green">
               NABD <span className="font-arabic">نبض</span>
             </h1>
             <p className="text-lg text-slate-600 dark:text-slate-300">
@@ -125,14 +125,14 @@ export function HomePage(): ReactElement {
                   <div className="w-10 h-10 rounded-lg bg-nabd-green/10 text-nabd-green flex items-center justify-center shrink-0">
                     <f.icon size={20} />
                   </div>
-                  <div className="font-medium">{featureLabel(lang, f)}</div>
+                  <div className="font-medium min-w-0 break-words">{featureLabel(lang, f)}</div>
                 </div>
               ))}
             </div>
           </section>
         </main>
 
-        <footer className="text-center text-xs text-slate-500 py-8">
+        <footer className="text-center text-xs text-slate-500 px-4 pt-8 pb-10">
           © {new Date().getFullYear()} NABD · Healthcare & Pharmacy OS · Mauritanie
         </footer>
       </div>
