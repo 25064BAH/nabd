@@ -31,8 +31,19 @@ export const env = {
   appUrl: process.env.APP_URL ?? 'http://localhost:5173',
 
   emailVerifyMode: (process.env.EMAIL_VERIFY_MODE ?? 'dns') as 'smtp' | 'dns' | 'off',
+
+  /** Web Push (VAPID) */
+  vapid: {
+    publicKey: process.env.VAPID_PUBLIC_KEY ?? '',
+    privateKey: process.env.VAPID_PRIVATE_KEY ?? '',
+    subject: process.env.VAPID_SUBJECT ?? 'mailto:no-reply@nabd.mr',
+  },
 };
 
 export function isMailConfigured(): boolean {
   return Boolean(env.smtp.host && env.smtp.user && env.smtp.pass);
+}
+
+export function isPushConfigured(): boolean {
+  return Boolean(env.vapid.publicKey && env.vapid.privateKey);
 }

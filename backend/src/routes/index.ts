@@ -13,8 +13,8 @@ import * as admin from '../controllers/adminController';
 import * as reports from '../controllers/reportsController';
 import * as messages from '../controllers/messagesController';
 import * as realtime from '../controllers/realtimeController';
-
 import { authenticate, requirePermission } from '../middleware/auth';
+import * as push from '../controllers/pushController';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -111,4 +111,8 @@ r.get('/messages/users', messages.listUsersForMessaging);
 
 
 r.get('/messages/stream', realtime.stream);
+
+
+r.post('/push/subscribe', push.subscribe);
+r.post('/push/unsubscribe', push.unsubscribe);
 export default r;
