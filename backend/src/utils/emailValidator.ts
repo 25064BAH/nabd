@@ -126,3 +126,4 @@ export async function emailDomainExists(email: string): Promise<boolean> {
   const mx = await getMxHost(domain);
   return Boolean(mx);
 }
+
