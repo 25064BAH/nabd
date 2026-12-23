@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Moon, Sun, Wifi, WifiOff, RefreshCw } from 'lucide-react';
@@ -16,6 +16,29 @@ export function Layout(): ReactElement {
   const { dark, toggle } = useTheme();
   const sync = useSyncStatus();
   const isRtl = getCurrentLanguage() === 'ar';
+  const mainRef = useRef<HTMLElement>(null);
+
+  // Affichage seulement : reporte les titres de colonnes sur chaque cellule (fiches sur téléphone)
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root) return;
+    const label = (): void => {
+      root.querySelectorAll('table').forEach((table) => {
+        const heads = Array.from(table.querySelectorAll('thead th'), (th) => th.textContent?.trim() ?? '');
+        if (!heads.length) return;
+        table.classList.add('table-cards');
+        table.querySelectorAll<HTMLTableRowElement>('tbody tr').forEach((tr) => {
+          Array.from(tr.cells).forEach((td, i) => {
+            td.dataset.label = td.colSpan > 1 ? '' : (heads[i] ?? '');
+          });
+        });
+      });
+    };
+    label();
+    const observer = new MutationObserver(label);
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
@@ -65,7 +88,7 @@ export function Layout(): ReactElement {
         </div>
       </header>
 
-      <main className="flex-1 min-w-0 p-3 sm:p-4 md:p-6 overflow-x-hidden relative z-10 pb-28">
+      <main ref={mainRef} className="flex-1 min-w-0 p-3 sm:p-4 md:p-6 overflow-x-hidden relative z-10 pb-28">
         <Outlet />
       </main>
 

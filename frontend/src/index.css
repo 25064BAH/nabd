@@ -101,3 +101,22 @@ button:active:not(:disabled) { transform: scale(.97); }
   .table-cards td[data-label=""] { justify-content: center; }
   .table-cards td[data-label=""]::before { display: none; }
 }
+
+@media (max-width: 639px) {
+  /* Fiches : aucune colonne hors de l'écran */
+  .table-cards { min-width: 0 !important; }
+  .table-cards td { flex-wrap: wrap; justify-content: flex-end; min-width: 0 !important; white-space: normal; }
+  .table-cards td::before { margin-inline-end: auto; }
+  .table-cards td > * { min-width: 0; max-width: 100%; }
+  .table-cards td[data-label=""] { justify-content: center; text-align: center; }
+
+  /* iPhone : les champs date ne dépassent plus */
+  input[type='date'], input[type='datetime-local'], input[type='time'] {
+    -webkit-appearance: none; appearance: none;
+    display: block; box-sizing: border-box; width: 100%; min-height: 2.75rem;
+  }
+
+  /* Recherche + bouton : bouton sur une ligne, loupe centrée */
+  main button.bg-nabd-green { white-space: nowrap; }
+  main div:has(> input):has(> svg) { height: fit-content; }
+}
